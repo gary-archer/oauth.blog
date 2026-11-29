@@ -4,9 +4,7 @@ In the previous post I explained <a href='developer-ssl-setup.mdx'>SSL Trust Con
 
  ### User Attributes in Business Data
 
-In many mature backend systems, users have a *Data History* that includes an existing user identity. This typically involves hard or soft foreign keys from some kind of users table to resources owned by or associated to each user. This blog uses an example business data setup where *investment information* is associated to *managers*. An initial data schema before OAuth integration might use relationships that map business users to business resources:
-
-![user resources](../images/120/user-resources.jpg)
+In many mature backend systems, users have a *Data History* that includes an existing user identity. This typically involves hard or soft foreign keys from *users* / *groups* tables, to owned or allowed resources. This blog uses an example business data setup where *investment information* is associated to *managers* with *roles*.
 
 ### User Attributes in Identity Data
 
@@ -21,7 +19,7 @@ When planning a migration to OAuth, first design your user account schema in the
 | Manager ID | A business identifier for the user. |
 | Role | Categorizes the type of user. |
 
-The values chosen should be fairly stable and not change often. The *Manager ID* links the identity data to the business data. The *Role* is a value used in the API's authorization logic.
+The values chosen should be fairly stable and not change often. The *Manager ID* and *Role* link the identity data to the business data. The *Role* is a value used in the API's authorization logic.
 
 ### User Migrations
 
@@ -31,7 +29,7 @@ You typically populate user accounts with a small program that makes requests to
 
 It is common to keep some user attributes in the business data, where they are easier to manage. These are often not core to a user's identity. In some cases, roles and associated business permissions may change often or have different meanings across product areas. When that is the case, the data is usually easier to manage outside your authorization server.
 
-As a simplified version of this concept, this blog's example setup stores the following user fields in the API's own data. In this blog the *Manager ID* is stored in both sources of user data, to link them together:
+Therefore, in mature systems, you will have a user record in the authorization server and additional user records at the product level. As a simplified version of this concept, this blog's example setup stores the following user fields in the API's own data. In this blog the *Manager ID* is stored in both sources of user data, to link them together:
 
 | Attribute | Description |
 | --------- | ----------- |
@@ -43,7 +41,17 @@ As a simplified version of this concept, this blog's example setup stores the fo
 
 After an OAuth migration, APIs will by default receive access tokens containing only the generated subject claim. This might be a UUID that is not useful to APIs that operate on business data. Instead, you typically need to provide a more useful user identity in access tokens. This blog's API code samples therefore include the *manager_id* claim in access tokens:
 
-![token claims](../images/120/token-claims.jpg)
+```json
+{
+  "iss": "https://login.authsamples.com",
+  "aud": "api.authsamples.com",
+  "scope": "openid profile investments",
+  "sub": "a6b404b1-98af-41a2-8e7f-e4061dc0bf86",
+  "manager_id": "10345",
+  "role": "user",
+  "exp": 1714363304.086
+}
+```
 
 Any authorization server should enable you to issue access token claims stored against user accounts. More complete authorization servers can make API requests to retrieve claims stored in your business data and issue them to access tokens. Therefore you should be able to store user attributes wherever you like and still issue those values to access tokens.
 
