@@ -12,7 +12,7 @@ The API has a number of commands in its *package.json* file, where scripts use S
 {
   "scripts": {
     "login": "sls login",
-    "lint": "eslint .",
+    "lint": "oxlint . && dprint check **/*.ts",
     "start": "rm -rf dist && tsx tools/start.ts",
     "build": "rm -rf dist && NODE_OPTIONS='--import tsx' npx rollup --config build/rollup.config.ts",
     "testsetup": "./testsetup.sh",

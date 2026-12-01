@@ -34,13 +34,16 @@ Node.js uses the *npm* tool to specify libraries in your application's *package.
     "oidc-client-ts": "^3.5.0"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@types/mustache": "^4.2.5",
-    "eslint": "^10.14.0",,
-    "tailwindcss": "^4.3.0"
+    "dprint": "^0.65.0",
+    "oxlint": "^1.96.0",
+    "tailwindcss": "^4.3.3",
     "tsx": "^4.23.15",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.1"
+    "typescript": "^7.0.2"
+  },
+   "allowScripts": {
+    "dprint": true,
+    "esbuild": true
   },
   "workspaces": [
     "build",
@@ -212,7 +215,19 @@ import './app.css';
 
 ### Executing Tasks
 
-My code samples also use *npm* tasks that call bash scripts, which handle some finer details, including any environmental differences between Linux, macOS and Windows. The following example script runs build tasks and serves the SPA's built code using a static web content server.
+My code sample *package.json* files include *npm* tasks, some of which call startup commands. Often, my entry point is a bash script that calls multiple npm tasks. Bash scripts can handle finer details, like environmental differences between Linux, macOS and Windows. 
+
+```json
+{
+  "scripts": {
+    "lint": "oxlint . && dprint check **/*.ts",
+    "start": "rm -rf dist && tsx tools/start.ts",
+    "build": "rm -rf dist && NODE_OPTIONS='--import tsx' rollup --config build/rollup.config.ts"
+  }
+}
+```
+
+The  following example script runs build tasks and serves the SPA's built code using a static web content server.
 
 ```bash
 npm ci
@@ -239,47 +254,7 @@ fi
 
 ### Building Code: Linting
 
-My first build task checks code quality using the [typescript-eslint](https://github.com/typescript-eslint/typescript-eslint) library. The underlying [eslint](https://eslint.org/) library requires its own JavaScript configuration file. I import standard JavaScript and TypeScript rulesets as well as activating rules that reflect my coding preferences.
-
-```javascript
-import {defineConfig, globalIgnores} from 'eslint/config'
-import js from '@eslint/js';
-import tseslint from 'typescript-eslint';
-
-export default defineConfig([
-    globalIgnores(['dist']),
-    {
-        files: ['**/*.ts'],
-        extends: [
-            js.configs.recommended,
-            tseslint.configs.strict,
-        ],
-        rules: {
-            'brace-style': ['error', '1tbs'],
-            'max-len': ['error', { 'code': 120 }],
-            'no-multiple-empty-lines': ['error', {'max': 1}],
-            'no-trailing-spaces': 'error',
-            'quotes': ['error', 'single', { 'avoidEscape': true }],
-            'semi': 'error',
-            '@typescript-eslint/no-explicit-any': 'off',
-            '@typescript-eslint/no-extraneous-class': 'off',
-            '@typescript-eslint/explicit-module-boundary-types': ['error', {
-                'allowArgumentsExplicitlyTypedAsAny': true,
-            }],
-        },
-    },
-]);
-```
-
-This provides warnings, mostly about little things, that helps to keep code maintainable and consistent.
-
-```markdown
-/home/gary/dev/oauth.websample1/spa/src/oauth/oauthClient.ts
-   42:1  error  More than 1 blank line not allowed              no-multiple-empty-lines
-
-/home/gary/dev/oauth.websample1/spa/src/views/titleView.ts
-  20:6  error  Opening curly brace does not appear on the same line as controlling statement  brace-style
-```
+My first build task checks code quality with an *npm run lint* command. I use the [Oxlint](https://github.com/oxc-project/oxc) tool to help identify coding issues, and the [dprint](https://dprint.dev/plugins/typescript/) tool to ensure consistent formatting. Both of these are modern tools that give me technical control over code maintainability.
 
 ### Building Code: SPA Bundles
 
