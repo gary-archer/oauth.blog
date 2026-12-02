@@ -54,7 +54,7 @@ class Main {
 
 The desktop app hosts an instance of the Chromium browser that runs the renderer process as an SPA. To build the Electron app I produce ECMAScript bundles for both the main and renderer sides of the application. The main side of the Electron app serves static content from the file system to the renderer process.
 
-The renderer process uses this blog's <a href='web-technology-setup.mdx'>Web Technology Setup</a>. That post explains how the frontend's entry point is an *index.html* file that references bundles. The development setup uses the rollup bundler to build modern ECMAScript bundles. The web development setup also combines a restrictive content security policy with live reloading.
+The renderer process uses this blog's <a href='web-technology-setup.mdx'>Web Technology Setup</a>. That post explains how the frontend's entry point is an *index.html* file that references bundles. The development setup uses the Rolldown bundler to build modern ECMAScript bundles. The web development setup also combines a restrictive content security policy with live reloading.
 
 ### Inter Process Communication
 

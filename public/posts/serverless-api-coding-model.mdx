@@ -12,7 +12,7 @@ The earlier <a href='api-architecture-node.mdx'>Node.js API</a> used the Express
 
 ### Run the Code
 
-When you run *npm start* to run the API for development, a helper module runs two child processes. The first child process runs the rollup bundler in watch mode. The second child process runs Serverless Offline, which provides HTTPS entry points for the API, translates incoming requests to the lambda format and then calls lambda handlers, to invoke the bundled code.
+When you run *npm start* to run the API for development, a helper module runs two child processes. The first child process runs the Rolldown bundler in watch mode. The second child process runs Serverless Offline, which provides HTTPS entry points for the API, translates incoming requests to the lambda format and then calls lambda handlers, to invoke the bundled code.
 
 ```typescript
 const server = spawn(
@@ -39,21 +39,17 @@ const server = spawn(
     }
 );
 
-const rollup = spawn(
-    'rollup',
-    ['--config', 'build/rollup.config.ts', '--watch'],
+const rolldown = spawn(
+    'rolldown',
+    ['--config', 'build/rolldown.config.ts', '--watch'],
     {
         stdio: 'inherit',
         shell: process.platform === 'win32',
-        env: {
-            ...process.env,
-            NODE_OPTIONS: '--import tsx',
-        },
     }
 );
 
 function shutdown() {
-    rollup.kill();
+    rolldown.kill();
     server.kill();
     process.exit();
 }

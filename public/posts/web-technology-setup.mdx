@@ -127,9 +127,9 @@ declare const IS_DEBUG: boolean;
 declare module 'some-legacy-library';
 ```
 
-### Writing Code: Using TypeScript Libraries
+### Writing Code: Using Third-Party Libraries
 
-The SPA's *tsconfig.json* uses *lib: DOM*, to bring in browser type definitions, and *ES2025* enables the most modern coding syntax.
+The SPA's *tsconfig.json* is used by Visual Studio Code, to bring in browser type definitions, and *ES2025* enables the most modern coding syntax. The SPA's TypeScript code is built by a web bundler, which uses its own settings, so I use the *noEmit=true* setting;
 
 ```json
 {
@@ -222,7 +222,7 @@ My code sample *package.json* files include *npm* tasks, some of which call star
   "scripts": {
     "lint": "oxlint . && dprint check **/*.ts",
     "start": "rm -rf dist && tsx tools/start.ts",
-    "build": "rm -rf dist && NODE_OPTIONS='--import tsx' rollup --config build/rollup.config.ts"
+    "build": "rm -rf dist && rolldown --config build/rolldown.config.ts"
   }
 }
 ```
@@ -265,43 +265,49 @@ For the SPA, a build phase is essential, for the following reasons:
 | Browser Support | Produce JavaScript code that browsers can execute. |
 | Web Performance | Reduce code to small bundles, so that the SPA performs well. |
 
-For SPAs, the web bundler produces JavaScript bundles that the *index.html* file references. Bundles must be built before the SPA runs in the browser. Since the bundler builds code rather than the TypeScript compiler, I use *noEmit=true* in the SPA's *tsconfig.json* file. 
+The SPA code is built by a web bundler, to produce JavaScript bundles that the *index.html* file references. Bundles must be built before the SPA runs in the browser. 
 
 ### Building Code: Bundler Configuration
 
-This blog uses the [rollup](https://rollupjs.org/) bundler, since it produces the most modern ECMAScript final code from my TypeScript code. This bundler also gives me technical control and allows me to run with a restrictive content security policy during development. For rollup I use a number of additional dependencies that I express in the SPA's *build/package.json* file.
+This blog uses the [Rolldown](https://rolldown.rs) bundler, for fast compilation of modern ECMAScript code from the original TypeScript. Rolldown uses the same API as the more mature [Rollup](https://rollupjs.org/) bundler, and also has more built-in functionality, which reduces required dependencies.
+
+The Rolldown bundler gives me technical control and allows me to run with a restrictive content security policy during development. For web builds, I use a number of additional dependencies that I express in the SPA's *build/package.json* file.
 
 ```json
 {
   "devDependencies": {
-    "@rollup/plugin-commonjs": "^29.0.2",
-    "@rollup/plugin-node-resolve": "^16.0.3",
-    "@rollup/plugin-replace": "^6.0.3",
-    "@rollup/plugin-terser": "^1.0.0",
     "@tailwindcss/postcss": "^4.3.0",
     "@types/node": "^26.6.6",
     "cssnano": "^9.9.0",
     "open": "^11.0.0",
     "postcss": "^8.5.32",
-    "rollup": "^4.67.4",
-    "rollup-plugin-esbuild": "^6.2.1",
+    "rolldown": "^1.3.4",
     "rollup-plugin-postcss": "^4.0.2"
   }
 }
 ```
 
-With rollup, you essentially create a *rollup.config.ts* file that points the bundler to the SPA's entry point TypeScript file and express rules for producing output bundles to a *dist* folder.
+With Rolldown, you essentially create a *rolldown.config.ts* file that points the bundler to the SPA's entry point TypeScript file and express rules for producing output bundles to a *dist* folder.
 
 ```typescript
-const isDevelopment = process.env.ROLLUP_WATCH === 'true';
+const isDevelopment = process.env.ROLLDOWN_WATCH === 'true';
 const outputFolder = 'dist';
-const options: RollupOptions = {
+const options: RolldownOptions = {
 
+    platform: 'browser',
+    transform: {
+        target: 'es2020',
+        define: {
+            IS_DEBUG: JSON.stringify(isDevelopment),
+        },
+    },
     input: 'src/app.ts',
     output: {
 
         dir: outputFolder,
         format: 'esm',
+        minify: !isDevelopment,
+
         entryFileNames: 'app.bundle.js',
         chunkFileNames: '[name].bundle.js',
         manualChunks: (id: string) => {
@@ -312,32 +318,17 @@ const options: RollupOptions = {
 
             return 'vendor';
         },
-    },
+    }
 };
+
 export default defineConfig(options);
 ```
 
-This blog's SPA build also runs a series of plugins, to perform a number of tasks. These tasks process the *node_modules* folder, include only used code from dependencies, then build that code to ECMAScript output for the browser. The tasks also set an *IS_DEBUG* variable for development builds and use the [esbuild](https://esbuild.github.io/) tool to compile the SPA's TypeScript code.
+Rolldown can also use the Rollup plugin API, to perform a number of tasks. I use a custom *notifyBrowser* plugin so that changes to TypeScript or CSS code trigger a browser reload. I use a custom *copyFiles* plugin to update the *dist* folder when non-bundled resources change. The plugins provide fast feedback during development.
 
 ```typescript
 {
     plugins: [
-
-        nodeResolve({
-            browser: true,
-        }),
-
-        commonjs(),
-
-        replace({
-            'IS_DEBUG': JSON.stringify(isDevelopment),
-            preventAssignment: true,
-        }),
-
-        esbuild({
-            tsconfig: './tsconfig.json',
-            target: 'es2020',
-        }),
 
         copyFiles(outputFolder, [
             'favicon.ico',
@@ -345,26 +336,22 @@ This blog's SPA build also runs a series of plugins, to perform a number of task
             'spa.config.json',
         ]),
 
-        ...(isDevelopment ? [
-            notifyBrowser(),
-        ] : [
-            terser(),
-        ]),
-    ],
+        ...(isDevelopment ? [notifyBrowser()] : [])
+    ]
 }
 ```
 
-Web bundlers are a little daunting when you are new to modern web technology. The use of plugins may seem complex but they provide technical control that enables optimal web builds.
+Web bundlers can seem a little daunting when you are new to modern web technology. The use of plugins may seem complex but they provide technical control that enables optimal web builds.
 
 ### Building Code: Running the Bundler
 
-To run the bundler for development I use the following commands. The esbuild tool compiles code using the settings from the SPA's *tsconfig.json* file. The *target=ES2020* setting supports mainstream desktop and mobile browsers, and *module=ES2020* setting enables the use of bundle splitting as a mechanism to improve the download efficiency of web assets.
+To build development code I use the following commands, to create JavaScript bundles. I build to an *es2020* target, to support mainstream desktop and mobile browsers.
 
 ```bash
-rm -rf dist && NODE_OPTIONS='--import tsx' rollup --config build/rollup.config.ts --watch
+rm -rf dist && rolldown --config build/rolldown.config.ts --watch
 ```
 
-Rollup outputs the following files to the *dist* folder, in a deployment-ready structure. The *app.bundle.js* bundle contains the SPA's built code and the *vendor.bundle.js* bundle contains the built code for dependencies from the *node_modules* folder. The source map files enable stepping through the SPA's code in a debugger, and the ability to get the original TypeScript line of code from an exception stack trace.
+For this blog's code samples, Rollup typically outputs the following files to the *dist* folder, in a deployment-ready structure. The *app.bundle.js* bundle contains the SPA's built code and the *vendor.bundle.js* bundle contains the built code for dependencies from the *node_modules* folder. The source map files enable stepping through the SPA's code in a debugger, and the ability to get the original TypeScript line of code from an exception stack trace.
 
 ```markdown
 app.bundle.js
@@ -374,6 +361,7 @@ favicon.ico
 index.html
 livereload.bundle.js
 livereload.bundle.js.map
+rolldown-runtime.bundle.js
 spa.config.json
 vendor.bundle.js
 vendor.bundle.js.map
@@ -409,7 +397,7 @@ const component1 = new module1.Component1();
 const component2 = new module2.Component2();
 ```
 
-Rollup produces new *non-initial* bundles when you use dynamic imports, where *initial* bundles contain references to *non-initial* bundles. By default, a new bundle gets produced for each module, or you can update the rollup *manualChunks* function to explicitly control the bundle to which dynamic modules are written. The first user action that uses a component in the bundle triggers its download.
+Rolldown produces new *non-initial* bundles when you use dynamic imports, where *initial* bundles contain references to *non-initial* bundles. By default, a new bundle gets produced for each module, or you can update the Rolldown *manualChunks* function to explicitly control the bundle to which dynamic modules are written. The first user action that uses a component in the bundle triggers its download.
 
 ```typescript
 {
@@ -425,7 +413,7 @@ Rollup produces new *non-initial* bundles when you use dynamic imports, where *i
 
 ### Building Code: CSS
 
-Rollup also uses [postcss](https://github.com/postcss/postcss) and tailwindcss plugins to produce a final *app.css* file from the styles that I use. The plugin therefore eliminates unused code in a similar manner to how rollup eliminates unused TypeScript code, to keep download sizes small.
+I use [postcss](https://github.com/postcss/postcss) and tailwindcss plugins to produce a final *app.css* file from the styles that I use. The plugin therefore eliminates unused code in a similar manner to how Rolldown eliminates unused TypeScript code, to keep download sizes small.
 
 ```typescript
 {
@@ -453,7 +441,7 @@ The built *app.css* file uses CSS rules that the browser interprets. Frameworks 
 
 ### Building Code: API Compilation
 
-For TypeScript APIs, I avoid producing JavaScript files during development, since it complicates searches on the code base. Instead, the [tsx](https://github.com/privatenumber/tsx) tool can build TypeScript files to JavaScript in memory and then execute the JavaScript. Under the hood, the *tsx* tool also uses the *esbuild* compiler.
+For TypeScript APIs, I avoid producing JavaScript files during development, since it complicates searches on the code base. Instead, the [tsx](https://github.com/privatenumber/tsx) tool can build TypeScript files to JavaScript in memory, using the settings in the *tsconfig.json* file, and then execute the JavaScript. Under the hood, the *tsx* tool also uses the *esbuild* compiler.
 
 ```bash
 tsx watch src/host/startup/app.ts
@@ -463,7 +451,7 @@ Deployed builds for Node.js APIs should instead run JavaScript code, for best pe
 
 I always use the most up to date stable Node.js options for API builds. Unless there is a good reason, I avoid using bundle files for API code. By keeping built code easier to read, you are better able to diagnose potential production problems, like exception stack traces.
 
-In some deployed environments, bundling improves API startup times. This blog's <a href='serverless-api-deployment.mdx'>Serverless Node.js API</a> uses rollup to deploy bundled AWS lambda functions, which makes a noticeable differences to cold start times when the API has been idle for a while.
+In some deployed environments, bundling improves API startup times. This blog's <a href='serverless-api-deployment.mdx'>Serverless Node.js API</a> uses Rolldown to deploy bundled AWS lambda functions, which makes a noticeable differences to cold start times when the API has been idle for a while.
 
 ### Executing Code: Development Web Host
 
@@ -527,7 +515,7 @@ A lightweight web host provides greater usability control than websites which mi
 
 ### Executing Code: Live Reloading
 
-When I make frontend code changes to TypeScript code or to CSS styles, rollup writes updated bundles to the *dist* folder and runs the following plugin, to open the browser after the first build, or to notify the development web host on subsequent builds.
+When I make frontend code changes to TypeScript code or to CSS styles, Rolldown writes updated bundles to the *dist* folder and runs the following plugin, to open the browser after the first build, or to notify the development web host on subsequent builds.
 
 ```typescript
 let isOpen = false;
@@ -554,7 +542,7 @@ export function notifyBrowser(): Plugin {
 }
 ```
 
-The development web host runs a web socket server on the same host and port that it uses to serve static content. The web host also exposes a REST */livereload* endpoint that the rollup plugin calls, after which the server sends a web socket notification to the browser:
+The development web host runs a web socket server on the same host and port that it uses to serve static content. The web host also exposes a REST */livereload* endpoint that the Rolldown plugin calls, after which the server sends a web socket notification to the browser:
 
 ```typescript
 const wss = new WebSocketServer({
@@ -586,11 +574,12 @@ The live reload script receives the web socket notification and refreshes the pa
 
 ```typescript
 export const ws = new WebSocket(`wss://${location.host}/reload`);
-ws.onmessage = (event: MessageEvent<string>) => {
+
+ws.addEventListener('message', (event: MessageEvent<string>) => {
     if (event.data === 'reload') {
         location.reload();
     }
-};
+});
 ```
 
 The deeper part of the live reload behaviour is the use of production mechanisms for web asset delivery and web security during development. This setup enables you to find and resolve technical issues early. The only development difference is a non-optimized build with debugging support.

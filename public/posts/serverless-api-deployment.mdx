@@ -14,7 +14,7 @@ The API has a number of commands in its *package.json* file, where scripts use S
     "login": "sls login",
     "lint": "oxlint . && dprint check **/*.ts",
     "start": "rm -rf dist && tsx tools/start.ts",
-    "build": "rm -rf dist && NODE_OPTIONS='--import tsx' npx rollup --config build/rollup.config.ts",
+    "build": "rm -rf dist && rolldown --config build/rolldown.config.ts",
     "testsetup": "./testsetup.sh",
     "test": "./integration_tests.sh",
     "loadtest": "./load_test.sh",
@@ -78,52 +78,45 @@ The Serverless API uses the same JSON based approach to configuration as earlier
 
 ### Building API Code
 
-For Node.js APIs I usually include multiple compiled *.js* files in a deployment image like a Docker container. For Serverless APIs it is instead recommended to bundle code, to reduce otherwise slow startup times in the AWS lambda environment. I use [Rollup](https://rollupjs.org/) to bundle code, with the following configuration, to build a monolithic bundle file for each lambda function, containing its code and dependencies.
+For Node.js APIs I usually copy multiple compiled *.js* files in a deployment image like a Docker container. For Serverless APIs it is instead recommended to bundle code, to reduce otherwise slow startup times in the AWS lambda environment. I use the [Rolldown](https://rolldown.rs/) tool to bundle code, with the following configuration, to build a monolithic bundle file for each lambda function, containing its code and dependencies.
 
 ```typescript
-const lambdaFilenames = fs.readdirSync('./src/host/lambda');
+const isDevelopment = process.env.ROLLDOWN_WATCH === 'true';
+const outputFolder = 'dist';
+
+const lambdaFilenames = fs.readdirSync('./src/lambda');
+
 export default lambdaFilenames.map((filename: string) => {
 
-    const options: RollupOptions = {
+    const options: RolldownOptions = {
 
-        input: `./src/host/lambda/${filename}`,
+        platform: 'node',
+        transform: {
+            target: 'es2025',
+            define: {
+                IS_DEBUG: JSON.stringify(isDevelopment),
+            },
+        },
+        input: `./src/lambda/${filename}`,
         output: {
 
             dir: outputFolder,
             format: 'esm',
+            minify: !isDevelopment,
             entryFileNames: `${filename.replace('.ts', '')}.js`,
-
             sourcemap: true,
-            sourcemapPathTransform: (relativeSourcePath, sourcemapPath) => {
+            sourcemapPathTransform: (relativeSourcePath: string, sourcemapPath: string) => {
                 return path.resolve(path.dirname(sourcemapPath), relativeSourcePath);
             },
         },
-
         external: [
             ...builtinModules,
-            ...builtinModules.map((m) => `node:${m}`),
+            ...builtinModules.map((m: string) => `node:${m}`),
             'aws-sdk',
         ],
-
         watch: {
             clearScreen: false,
         },
-
-        plugins: [
-
-            nodeResolve({
-                preferBuiltins: true,
-            }),
-
-            commonjs(),
-            
-            esbuild({
-                tsconfig: './tsconfig.json',
-                target: 'es2022',
-            }),
-
-            ...(isDevelopment ? [] : [ terser() ]),
-        ],
     };
 
     return options;

@@ -49,7 +49,7 @@ The build steps also produce a final *index.html* file that references minimized
 </html>
 ```
 
-A Rollup custom plugin named *writeIndexHtml* handles the [writeBundle](https://rollupjs.org/plugin-development/#writebundle) event to produce the final HTML file while also keeping it readable. A separate custom plugin named *finalizeBundles* handles the [generateBundle](https://rollupjs.org/plugin-development/#generatebundle*) event to remove the below line from release bundles, to prevent production users ever seeing messages about missing source maps in the browser console.
+A Rolldown custom plugin named *writeIndexHtml* handles the [writeBundle](https://rollupjs.org/plugin-development/#writebundle) event to produce the final HTML file while also keeping it readable. A separate custom plugin named *finalizeBundles* handles the [generateBundle](https://rollupjs.org/plugin-development/#generatebundle*) event to remove the below line from release bundles, to prevent production users ever seeing messages about missing source maps in the browser console.
 
 ```markdown
 //# sourceMappingURL=app.bundle.js.map

@@ -31,7 +31,7 @@ I separate the SPA's concerns into a number of TypeScript classes, and in partic
 
 ### Web Technology Setup
 
-The SPA uses this blog's <a href='web-technology-setup.mdx'>Web Technology Setup</a>. That post explains how the SPA's entry point is an *index.html* file that references bundles. The development setup uses the rollup bundler to build modern ECMAScript bundles and an Express HTTP server to serve them. The web development setup also combines a restrictive content security policy with live reloading.
+The SPA uses this blog's <a href='web-technology-setup.mdx'>Web Technology Setup</a>. That post explains how the SPA's entry point is an *index.html* file that references bundles. The development setup uses the Rolldown bundler to build modern ECMAScript bundles and an Express HTTP server to serve them. The web development setup also combines a restrictive content security policy with live reloading.
 
 ### SPA Entry Point
 
@@ -41,7 +41,8 @@ When the SPA's *index.html* page loads, it creates a global instance of an appli
 public async execute(): Promise<void> {
 
     try {
-        window.onhashchange = this.onHashChange;
+        window.addEventListener('hashchange', this.onHashChange);
+        window.addEventListener('resize', this.onResize);
 
         this.initialRender();
 
