@@ -67,9 +67,9 @@ Run the following bash script to start the desktop app:
 ./start.sh
 ```
 
-The script starts a child window that builds code for the main side of the app, then builds code for the renderer side of the app in watch mode, then runs a live reload server that notifies the frontend after renderer code changes.
+The script builds the code for the main side of the app in the terminal. It then starts a child terminal to build code for the renderer side of the app in watch mode, with a live reload server that notifies the frontend after renderer code changes.
 
-![child windows](../images/420/child-window.jpg)
+![child windows](../images/420/child-window.jpg?v=20261205)
 
 The desktop app loads its home page and prepares to call the API. When it does not yet have an access token it presents a *Sign In* button:
 
