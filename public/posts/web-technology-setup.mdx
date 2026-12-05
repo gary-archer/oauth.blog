@@ -41,10 +41,6 @@ Node.js uses the *npm* tool to specify libraries in your application's *package.
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
-   "allowScripts": {
-    "dprint": true,
-    "esbuild": true
-  },
   "workspaces": [
     "build",
     "tools"
@@ -56,15 +52,19 @@ You need to think about the potential for security vulnerabilities when you incl
 
 ### Downloading Dependencies:  Node Modules
 
-When you run *npm ci*, your dependencies get downloaded to a *node_modules* folder from which you import classes and functions. The following screenshot shows some type definitions for the *oidc-client-ts* library.
+When you run *npm ci*, a clean install of your dependencies download to a *node_modules* folder, from which you import classes and functions. The following screenshot shows some type definitions for the *oidc-client-ts* library.
 
 ![node modules](../images/90/node-modules.jpg)
 
-You consume each library as JavaScript, even if it is coded in TypeScript. Each library should include an *index.d.ts* file for TypeScript consumers, which enables type checking and intellisense for its public interface.
+You consume each library as JavaScript, even if it is coded in TypeScript. Each library should include type definition files like *index.d.ts* file for TypeScript consumers, to enable type checking and intellisense for its public interface. You can find browser types under the *node_modules/typescript/lib* folder, with types for browser controls like *HTMLInputElement* and for browser events like *MouseEvent*.
+
+<div className='smallimage'>
+    <img src='../images/90/typescript-lib.jpg' alt='typescript library' />
+</div>
 
 ### Writing Code: HTML
 
-The SPA's entry point is its *index.html* file, which references JavaScript and CSS bundles produced during the build phase. The following minimal content is served to the browser and JavaScript code creates HTML elements at runtime. Those HTML elements include sensitive data that the SPA receives from API requests.
+The SPA's entry point is its *index.html* file, which references JavaScript and CSS bundles produced during the build phase. The following minimal content is served to the browser. After the SPA calls APIs, it adds runtime HTML elements, to render sensitive data.
 
 ```html
 <!DOCTYPE html>
@@ -86,59 +86,23 @@ The SPA's entry point is its *index.html* file, which references JavaScript and 
 </html>
 ```
 
-A major feature of the SPA architecture style is that the web host never comes into contact with sensitive data. The simplicity of the web host enables productive development setups and the use of content delivery networks to deliver web resources to the browser.
+A major feature of the SPA architecture style is that the web host never comes into contact with sensitive data. The web host is only focused on web resource delivery to the browser, and never needs to deal with complexities like HTTP cookies. As a result, you get simplified developer setups and it is straightforward to deploy web content to any environment, including content delivery networks.
 
-### Writing Code: Resolving Imports
+### Writing Code: ECMAScript Setup
 
-You import third-party libraries in source files using one of the following syntaxes. The first syntax imports a subset of capabilities from a module, whereas you use the second syntax to import the whole of a module.
+I inform the compiler that the project's own source files use ECMAScript classes. I specify *type=module* in the *package.json* file and then use ECMAScript rules for importing modules.
 
-```typescript
-import {UserManager, UserManagerSettings} from 'oidc-client';
-import mustache from 'mustache';
-```
-
-I inform the compiler that the project's own source files use ECMAScript classes. To do so, I specify *type=module* in the *package.json* file and then use ECMAScript rules for importing modules.
-
-In SPA code, the *tsconfig.json* file uses *moduleResolution=Bundler*, and I import files without an extension:
-
-```typescript
-import {ApiClient} from '../api/client/apiClient';
-```
-
-In API code, the *tsconfig.json* file uses *moduleResolution=Node16* and I import files with a *.js* extension. During coding the referenced file uses TypeScript, though it becomes JavaScript when executed.
-
-```typescript
-import {CompanyService} from '../../logic/services/companyService.js';
-```
-
-### Writing Code: Using Type Definition Files
-
-To use some libraries without compilation errors, TypeScript requires type definition files from [Definitely Typed](https://github.com/DefinitelyTyped/DefinitelyTyped). These are recognised by *package.json* entries that begin with *@types*. You can find their latest versions with commands of the following form.
-
-```bash
-npm view @types/node --json | grep '"24.' | sort -rV | head -n 1
-```
-
-I use a *typings.d.ts* file to inform the SPA that certain statements, like CSS imports or development-specific flags, should not cause a TypeScript error. For libraries without type definitions, I could use a *declare module* statement to get past compiler errors.
-
-```typescript
-declare module '*.css';
-declare const IS_DEBUG: boolean;
-declare module 'some-legacy-library';
-```
-
-### Writing Code: Using Third-Party Libraries
-
-The SPA's *tsconfig.json* is used by Visual Studio Code, to bring in browser type definitions, and *ES2025* enables the most modern coding syntax. The SPA's TypeScript code is built by a web bundler, which uses its own settings, so I use the *noEmit=true* setting;
+Visual Studio Code uses the SPA's *tsconfig.json*, which expresses the most up to date ECMAScript rules for the browser. A web bundler builds the SPA's TypeScript code to produce clean ECMAScript final code for the browser. Since a bundler builds code I use *noEmit=true*:
 
 ```json
 {
   "compilerOptions": {
     "strict": true,
-    "target": "ES2020",
-    "lib": ["ES2025", "DOM"],
-    "module":"ES2020",
-    "moduleResolution": "Bundler",
+    "target": "es2020",
+    "lib": ["es2025", "DOM"],
+    "module":"esnext",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
     "outDir": "dist",
     "sourceMap": true,
     "rootDir": "src",
@@ -153,11 +117,71 @@ The SPA's *tsconfig.json* is used by Visual Studio Code, to bring in browser typ
 }
 ```
 
-You can find browser types under the *node_modules/typescript/lib* folder and then use objects such as *HTMLInputElement*.
+For APIs I use a *tsconfig.json* that expresses the most up to date ECMAScript rules to use with Node.js. The API project uses Node.js libraries to interact with the operating system, e.g. to create HTTP listeners or read files from the filesystem.
 
-<div className='smallimage'>
-    <img src='../images/90/typescript-lib.jpg' alt='typescript library' />
-</div>
+```json
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "es2025",
+    "lib": ["es2025"],
+    "module":"nodenext",
+    "moduleResolution": "nodenext",
+    "verbatimModuleSyntax": true,
+    "outDir": "dist",
+    "sourceMap": true,
+    "rootDir": "src"
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}
+```
+
+### Writing Code: Resolving Imports
+
+
+I then import third-party objects using one of the following syntaxes. Usually you import only the objects you need, as in the first 3 imports. In some cases, you may need to import a while library, as the 4th import shows.
+
+```typescript
+import type {SomeInterface} from 'some-lib';
+import {SomeClass} from 'some-lib';
+import {someFunction} from 'some-lib';
+import someLib from 'some-lib';
+```
+
+In SPA code, the *tsconfig.json* file uses *moduleResolution=bundler*, and I import objects without a file extension:
+
+```typescript
+import {ApiClient} from '../api/client/apiClient';
+```
+
+In API code, the *tsconfig.json* file uses *moduleResolution=nodenext* and I import objects with a *.js* file extension:
+
+```typescript
+import {CompanyService} from '../../logic/services/companyService.js';
+```
+
+In both cases, referenced files use TypeScript, though at execution time the reference resolves to a JavaScript import.
+
+### Writing Code: Using Type Definition Files
+
+To use some libraries without compilation errors, TypeScript requires type definition files from [Definitely Typed](https://github.com/DefinitelyTyped/DefinitelyTyped). These are recognised by *package.json* entries that begin with *@types*. You can find their latest versions with commands of the following form.
+
+```bash
+npm view @types/node --json | grep '"24.' | sort -rV | head -n 10
+```
+
+I use a *typings.d.ts* file to inform the SPA that certain statements, like CSS imports or development-specific flags, should not cause a TypeScript error. For libraries without type definitions, I could use a *declare module* statement to get past compiler errors.
+
+```typescript
+declare module '*.css';
+declare const IS_DEBUG: boolean;
+declare module 'some-legacy-library';
+```
 
 ### Writing Code: TypeScript Development
 
@@ -269,7 +293,7 @@ The SPA code is built by a web bundler, to produce JavaScript bundles that the *
 
 ### Building Code: Bundler Configuration
 
-This blog uses the [Rolldown](https://rolldown.rs) bundler, for fast compilation of modern ECMAScript code from the original TypeScript. Rolldown uses the same API as the more mature [Rollup](https://rollupjs.org/) bundler, and also has more built-in functionality, which reduces required dependencies.
+This blog uses the [Rolldown](https://rolldown.rs) bundler, for fast compilation of modern ECMAScript code from the original TypeScript. Rolldown uses the same API as the more mature [Rollup](https://rollupjs.org/) bundler, with additional built-in options, which reduces required dependencies.
 
 The Rolldown bundler gives me technical control and allows me to run with a restrictive content security policy during development. For web builds, I use a number of additional dependencies that I express in the SPA's *build/package.json* file.
 
@@ -340,8 +364,6 @@ Rolldown can also use the Rollup plugin API, to perform a number of tasks. I use
     ]
 }
 ```
-
-Web bundlers can seem a little daunting when you are new to modern web technology. The use of plugins may seem complex but they provide technical control that enables optimal web builds.
 
 ### Building Code: Running the Bundler
 
@@ -430,7 +452,7 @@ I use [postcss](https://github.com/postcss/postcss) and tailwindcss plugins to p
 }
 ```
 
-The built *app.css* file uses CSS rules that the browser interprets. Frameworks like tailwindcss help to promote understanding of modern CSS best practices.
+The built *app.css* file uses CSS rules that the browser interprets:
 
 ```css
 /*! tailwindcss v4.3.1 | MIT License | https://tailwindcss.com */
@@ -447,11 +469,11 @@ For TypeScript APIs, I avoid producing JavaScript files during development, sinc
 tsx watch src/host/startup/app.ts
 ```
 
-Deployed builds for Node.js APIs should instead run JavaScript code, for best performance. API builds can simply use the *tsc* tool to transpile each TypeScript file to JavaScript in a *dist* folder, using the settings in the *tsconfig.json* file.
+Deployed builds for Node.js APIs should instead deploy and run JavaScript code, for best performance. API builds can simply use the *tsc* tool to transpile each TypeScript file to JavaScript in a *dist* folder, using the settings in the *tsconfig.json* file.
 
-I always use the most up to date stable Node.js options for API builds. Unless there is a good reason, I avoid using bundle files for API code. By keeping built code easier to read, you are better able to diagnose potential production problems, like exception stack traces.
+I always use the most up to date stable Node.js options for API builds. Unless there is a good reason, I avoid bundling API code. By keeping compiled code easier to read, you are better able to diagnose potential production problems, like exception stack traces.
 
-In some deployed environments, bundling improves API startup times. This blog's <a href='serverless-api-deployment.mdx'>Serverless Node.js API</a> uses Rolldown to deploy bundled AWS lambda functions, which makes a noticeable differences to cold start times when the API has been idle for a while.
+However, in some hosting environments, bundling improves API startup times. This blog's <a href='serverless-api-deployment.mdx'>Serverless Node.js API</a> uses Rolldown to deploy bundled AWS lambda functions, which makes a noticeable differences to cold start times when the API has been idle for a while.
 
 ### Executing Code: Development Web Host
 
@@ -588,7 +610,7 @@ The deeper part of the live reload behaviour is the use of production mechanisms
 
 To step through code in GitHub repositories with multiple projects I use a [Visual Studio Code Workspace File](https://code.visualstudio.com/docs/editing/workspaces/workspaces). I then use Visual Studio Code's *Open workspace from file* option and select the *.workspace* file. I then use the *Run and Debug* tab to choose the project to debug. 
 
-To debug a TypeScript SPA I add a */.vscode/launch.json* configuration file with settings similar to those shown below.
+To debug a TypeScript SPA I add a *.vscode/launch.json* configuration file with settings similar to those shown below.
 
 ```json
 {
