@@ -463,7 +463,7 @@ The built *app.css* file uses CSS rules that the browser interprets:
 
 ### Building Code: API Compilation
 
-For TypeScript APIs, I avoid producing JavaScript files during development, since it complicates searches on the code base. Instead, the [tsx](https://github.com/privatenumber/tsx) tool can build TypeScript files to JavaScript in memory, using the settings in the *tsconfig.json* file, and then execute the JavaScript. Under the hood, the *tsx* tool also uses the *esbuild* compiler.
+For TypeScript APIs, I avoid producing JavaScript files during development, since it complicates searches on the code base. Instead, the [tsx](https://github.com/privatenumber/tsx) tool can build TypeScript files to JavaScript in memory, using the settings in the *tsconfig.json* file, and then execute the JavaScript. Under the hood, the *tsx* tool uses the *esbuild* compiler.
 
 ```bash
 tsx watch src/host/startup/app.ts
@@ -477,7 +477,7 @@ However, in some hosting environments, bundling improves API startup times. This
 
 ### Executing Code: Development Web Host
 
-After the web build, the SPA's HTML, CSS and JavaScript bundles can be served from the *dist* folder using an HTTP server. I use the Node.js Express HTTP server as a development web host, with the following essential code.
+After the web build, the SPA's HTML, CSS and JavaScript bundles can be served from the *dist* folder using an HTTPS server. I use the Node.js Express HTTP server as a development web host, with the following essential code.
 
 ```typescript
 const app = express();
