@@ -63,7 +63,7 @@ expressApp.use('/*_', (request, response, next) => {
     response.setHeader('x-frame-options', 'DENY');
     response.setHeader('x-xss-protection', '1; mode=block');
     response.setHeader('x-content-type-options', 'nosniff');
-    response.setHeader('referrer-policy', 'same-origin');
+    response.setHeader('referrer-policy', 'no-referrer');
 
     if (response.locals.type === 'cacheable') {
         response.setHeader('cache-control', 'public, max-age=31536000, immutable');
