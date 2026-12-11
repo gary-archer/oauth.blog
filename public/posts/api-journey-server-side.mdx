@@ -142,7 +142,7 @@ export class ClaimsPrincipal {
 }
 ```
 
-This blog's APIs and clients work with the following user attributes, which are either issued to the access token or derived from token claims. Values in access tokens are JWT claims in the claims principal and my APIs consider other values to be extra claims.
+This blog's APIs work with the following user attributes, which are either issued to the access token or derived from access token claims. Values in access tokens are JWT claims in the claims principal and my APIs consider other values to be extra claims.
 
 | User Attribute | Represents |
 | -------------- | ---------- |
@@ -152,6 +152,8 @@ This blog's APIs and clients work with the following user attributes, which are 
 | Regions | APIs use an array of allowed regions as an example of fine-grained business permissions not issued to access tokens. |
 | Name | Clients download data from the OpenID Connect userinfo endpoint, then display the *given_name* and *family_name* fields. |
 | Title | The title is an example product-specific user attribute which clients display in a tooltip. |
+
+This behavior is similar to that in any moderately complex real-world system, with some <a href='user-data.mdx'>user attributes</a> stored in the identity data and others in the business data. Clients and APIs operate on both types of user attribute, in a way that you can easily extend.
 
 ### APIs Authorize Access to Data
 

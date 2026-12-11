@@ -77,7 +77,7 @@ The first view displays a collection of *company* resources that APIs filter to 
 
 ![transactions](../images/270/transactions.jpg?v=20240911)
 
-The API uses the following user attributes and frontend views visualise the use of claims:
+Clients call APIs that uses the following user attributes, which are either issued to the access token or derived from access token claims. This blog's frontend views receive some of these values and visualise their usage:
 
 | User Attribute | Represents |
 | -------------- | ---------- |
@@ -88,7 +88,7 @@ The API uses the following user attributes and frontend views visualise the use 
 | Name | Clients download data from the OpenID Connect userinfo endpoint, then display the *given_name* and *family_name* fields. |
 | Title | The title is an example product-specific user attribute which clients display in a tooltip. |
 
-This use of claims is similar to that in any moderately complex real-world system, with some <a href='user-data.mdx'>user attributes</a> stored in the identity data and others in the business data. Clients and APIs operate on both types of user attribute, in a way that you can easily extend.
+This behavior is similar to that in any moderately complex real-world system, with some <a href='user-data.mdx'>user attributes</a> stored in the identity data and others in the business data. Clients and APIs operate on both types of user attribute, in a way that you can easily extend.
 
 ### View Models
 
