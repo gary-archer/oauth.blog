@@ -413,8 +413,8 @@ class CompaniesView {
 When users first run an SPA they trigger a download of all *initial* bundles that the *index.html* file references. If you keep initial bundles small you get a fast time to first render. In TypeScript code you can then use dynamic imports to enable users to download additional bundles after a navigation event.
 
 ```typescript
-const module1 = await import('component1');
-const module2 = await import('component2');
+const module1 = await import('./component1');
+const module2 = await import('./component2');
 const component1 = new module1.Component1();
 const component2 = new module2.Component2();
 ```
