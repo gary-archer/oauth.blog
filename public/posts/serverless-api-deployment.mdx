@@ -105,9 +105,6 @@ export default lambdaFilenames.map((filename: string) => {
             minify: !isDevelopment,
             entryFileNames: `${filename.replace('.ts', '')}.js`,
             sourcemap: true,
-            sourcemapPathTransform: (relativeSourcePath: string, sourcemapPath: string) => {
-                return path.resolve(path.dirname(sourcemapPath), relativeSourcePath);
-            },
         },
         external: [
             ...builtinModules,
