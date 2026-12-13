@@ -5,7 +5,7 @@ The blog is primarily written using MDX markdown and has minimal JavaScript logi
 
 - You can browse this GitHub repository to read MDX files.
 - You can run a NEXT.js development host to render content in watch mode.
-- You can run `./deploy-local.sh` to render release builds in the Express web host.
+- You can run `./deploy-local.sh`, to use the Express HTTP server and serve local release builds.
 - I can run `./deploy-aws.sh` to deploy release builds to a content delivery network.
 
 I use the following plugins so that standard GitHub behaviours work in NEXT.js:
