@@ -9,9 +9,8 @@ A technical blog with a focus on OAuth development:
 
 ## Running the Blog
 
-By default, just read the blog's MDX pages in GitHub.\
-You can also run the blog as a [Next.js Application](TECHNOLOGY.md).\
-To do so, clone the repo, run the following commands, and then browse to `http://localhost:3000`:
+Read the blog's MDX pages in GitHub, or you can run the blog as a [Next.js Application](TECHNOLOGY.md).\
+To run the Next.js app, clone the repo, run the following commands, and then browse to `http://localhost:3000`:
 
 ```bash
 npm ci
