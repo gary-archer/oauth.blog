@@ -3,9 +3,10 @@
 
 The blog is primarily written using MDX markdown and has minimal JavaScript logic:
 
-- MDX files render directly if this GitHub repository's files are browsed.
-- MDX content renders in the NEXT.js development host.
-- MDX content built to HTML renders from any web static content host.
+- You can browse MDX files directly, using this GitHub repository as the web static content host.
+- You can run a NEXT.js development host, to render content on your local computer in watch mode.
+- You can run `./deploy-local.sh`, to use the Express HTTP server and serve local release builds.
+- I can run `./deploy-aws.sh` to deploy release builds to a content delivery network.
 
 I use the following plugins so that standard GitHub behaviours work in NEXT.js:
 

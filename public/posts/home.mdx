@@ -27,26 +27,32 @@ This blog shows how to reliably integrate access tokens into application and API
 
 ### Blog Content
 
-Content follows a developer access token journey that starts with important goals and requirements. Some of these are not security-related, like the desire to use modern technology. I explain techniques that I use, to enable secure, reliable integrations with a productive developer setup. I also explain some generic approaches to provide future-proof systems:
+Content follows a developer access token journey that starts with important goals and requirements. Some of these are not security related, like the desire to use modern technology. 
+
+I explain techniques to enable secure, reliable integrations with a productive developer setup. I also showcase some approaches to provide future-proof systems:
 
 - Coding with portability to keep future options open.
 - Designing for manageability to avoid pain points.
 - Ensuring reliability by rehearsal of failure scenarios.
 - Enabling productivity due to an investment in developer setups.
 
+Above all, this blog articulates many human related goals and requirements, some of which are often overlooked. 
+
 ### Code Samples
 
-This blog is code-centric where code separates technical concerns. I provide a number of [Code Samples](https://github.com/gary-archer) which I use to stay up to date with mainstream technology stacks. The overall code is intentionally moderately complex, with infrastructure code that manages foundational behaviours. At a real organization, a technical goal would be a coding style that enables the valuable business logic to scale.
+My storylines are code-centric, where code separates technical concerns. I provide a number of [Code Samples](https://github.com/gary-archer) which I use to stay up to date with mainstream technology stacks. 
+
+My code is intentionally moderately complex, with infrastructure code that manages foundational behaviours. At a real organization, a technical goal would be a coding style that enables the valuable business logic to scale.
 
 ![repos](../images/1/repos.jpg?v=20241231)
 
-This blog's code samples use a security-first and business-like development setup. I use OAuth to secure APIs and clients with access tokens, using standards-based, portable code. During integration I rehearse error, expiry and concurrency conditions, to ensure reliability. 
+This blog's code samples use a security-first and business-like development setup. I use OAuth to secure APIs and clients with access tokens, using standards-based, portable code. During integrations, I also handle all error conditions.
 
 Any reader can run the code samples as working solutions and borrow ideas from the code. By default, I configure the example APIs and clients to use my personal cloud-hosted authorization server, or you can repoint them to your own.
 
 ### Where Are We?
 
-I summarised blog goals and the first objective is a code sample that integrates a single page application (SPA) and API with an authorization server. Before beginning the initial code journey, I set the scene, to raise some important requirements.
+I summarised blog goals and the first objective is a code sample that integrates a single page application (SPA) and API with an authorization server. Before beginning the initial code journey, I set the scene, to raise some important web requirements.
 
 ### Next
 
