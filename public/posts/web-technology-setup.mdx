@@ -305,8 +305,7 @@ The Rolldown bundler gives me technical control and allows me to run with a rest
     "cssnano": "^9.9.0",
     "open": "^11.0.0",
     "postcss": "^8.5.32",
-    "rolldown": "^1.3.4",
-    "rollup-plugin-postcss": "^4.0.2"
+    "rolldown": "^1.3.4"
   }
 }
 ```
@@ -348,12 +347,16 @@ const options: RolldownOptions = {
 export default defineConfig(options);
 ```
 
-Rolldown can also use the Rollup plugin API, to perform a number of tasks. I use a custom *notifyBrowser* plugin so that changes to TypeScript or CSS code trigger a browser reload. I use a custom *copyFiles* plugin to update the *dist* folder when non-bundled resources change. The plugins provide fast feedback during development.
+Rolldown can also use the Rollup plugin API, to perform a number of tasks. I use a *copyFiles* plugin to update the *dist* folder when non-bundled resources change, to provide fast feedback during development. I also use a custom *notifyBrowser* plugin so that changes to TypeScript or CSS code trigger a browser reload. 
+
+
 
 ```typescript
 {
     plugins: [
 
+        buildCss(isDevelopment),
+        
         copyFiles(outputFolder, [
             'favicon.ico',
             'index.html',
@@ -435,24 +438,39 @@ Rolldown produces new *non-initial* bundles when you use dynamic imports, where 
 
 ### Building Code: CSS
 
-I use [postcss](https://github.com/postcss/postcss) and tailwindcss plugins to produce a final *app.css* file from the styles that I use. The plugin therefore eliminates unused code in a similar manner to how Rolldown eliminates unused TypeScript code, to keep download sizes small.
+I use CSS libraries in a small Rolldown plugin that produces the final *app.css* file from the tailwindcss styles that I use in TypeScript code. The CSS build eliminates unused code in a similar manner to the elimination of unused TypeScript code, to keep download sizes small.
 
 ```typescript
-{
-    plugins: [
-        ...
+export function buildCss(): Plugin {
 
-        postcss({
-            extract: 'app.css',
-            plugins: [
-                tailwind(),
-            ]
-        }),
-    ],
+    const plugins = [
+        tailwind(),
+    ];
+
+    return {
+        name: 'build-css',
+        transform: {
+            async handler(code, id) {
+
+                if (!id.endsWith('.css')) {
+                    return null;
+                }
+
+                const result = await postcss(plugins).process(code, { from: id });
+                this.emitFile({
+                    type: 'asset',
+                    fileName: 'app.css',
+                    source: result.css,
+                });
+
+                return 'export {}';
+            },
+        },
+    };
 }
 ```
 
-The built *app.css* file uses CSS rules that the browser interprets:
+The built *app.css* file contains content similar to the following, with browser-optimized CSS rules:
 
 ```css
 /*! tailwindcss v4.3.1 | MIT License | https://tailwindcss.com */
