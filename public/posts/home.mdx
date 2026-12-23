@@ -17,11 +17,11 @@ When you operate APIs and API clients they need a number of technical qualities.
 
 To enable future-proof security, this blog uses OAuth 2.0 to secure APIs and clients. OAuth is a [family of specifications](https://datatracker.ietf.org/doc/html/rfc6749) for protecting data. Solutions are JSON-based and enable you to use the latest and most productive API, web and mobile technologies. A solid OAuth setup empowers developers with modern and extensible security capabilities.
 
-The OAuth *Authorization Server* outsources the deeper security and issues access tokens to API clients, which send their access token to APIs. To fully realise the benefits, you must manage distributed OAuth deployments effectively, and follow some identity best practices, at both an architecture level and a code level.
-
 ### The Access Token
 
-The access token is the most important feature of the OAuth authorization framework, since it provides a least privilege and short lived API message credential. Organizations should be able to easily scale access tokens to many APIs and clients.
+In OAuth, the *Authorization Server* manages the deeper security. The authorization server issues access tokens to API clients, which send them to APIs.
+
+The access token is the most important feature of the OAuth authorization framework, since it provides a least privilege and short lived API message credential. Organizations should be able to scale the use of access tokens to many APIs and clients.
 
 This blog shows how to reliably integrate access tokens into application and API workflows. It also demonstrates how the access token leads to hardened developer setups, separated deployments and improved observability.
 
