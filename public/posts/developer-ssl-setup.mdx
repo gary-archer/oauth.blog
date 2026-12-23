@@ -315,14 +315,14 @@ For this blog's <a href='desktop-apps-overview.mdx'>OAuth Secured Desktop Apps</
 Command line tools usually use the default operating system trust store, so that these commands work once the tools trust root certificates:
 
 ```bash
-curl https://api.authsamples-dev.com:446/api/companies
+curl https://api.authsamples-dev.com:446/companies
 openssl s_client -connect api.authsamples-dev.com:446
 ```
 
 When required, you can override the certificate bundle file. The OpenSSL output can provide detailed output on any trust errors.
 
 ```bash
-curl --cacert ~/trusted-ca-certs.crt https://api.authsamples-dev.com:446/api/companies
+curl --cacert ~/trusted-ca-certs.crt https://api.authsamples-dev.com:446/companies
 openssl s_client -CAfile ~/trusted-ca-certs.crt -connect api.authsamples-dev.com:446
 ```
 

@@ -87,7 +87,7 @@ Serverless Offline then exposes the API's HTTPS endpoints on port 446:
 You can then use local URLs such as the following to call the API, which requires a user level access token:
 
 ```markdown
-https://api.authsamples-dev.com:446/investments/companies
+https://api.authsamples-dev.com:446/companies
 ```
 
 In AWS it is common to use a [Lambda Authorizer](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html) to implement security only at the internet entry point. Secure values such as claims are then simply forwarded to lambdas in plain HTTP headers. This is not the most secure design. APIs also lose track of the incoming access token, so the security does not scale correctly, since a lambda cannot call an upstream API with a correct access token. 
@@ -181,7 +181,7 @@ The other main objective of the API code sample is JSON logging of API requests,
   "operationName": "getUserInfo",
   "hostName": "UBUNTU",
   "method": "GET",
-  "path": "/investments/userinfo",
+  "path": "/userinfo",
   "clientId": "FinalSPA",
   "userId": "a6b404b1-98af-41a2-8e7f-e4061dc0bf86",
   "statusCode": 200,

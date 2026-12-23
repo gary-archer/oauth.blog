@@ -75,7 +75,7 @@ This is a *Lucene* query whose response is zero or more documents. A DevOps user
         "statusCode": 500
       }
     },
-    "path": "/investments/companies/2/transactions",
+    "path": "/companies/2/transactions",
     "@timestamp": "2023-03-26T10:57:28.482Z",
     "name": "total",
     "utcTime": "2023-03-26T10:57:28.482Z",
@@ -143,16 +143,16 @@ LIMIT 100
 This query returns results similar to the following and provides a clear picture of the user's technical activity against APIs:
 
 ```markdown
-|apiName |method|path                                 |clientId  |statusCode|errorCode           |
-+--------+------+-------------------------------------+----------+----------+--------------------+
-|FinalApi|GET   |/investments/companies               |FinalSPA  |200       |null                |
-|FinalApi|GET   |/investments/userinfo                |FinalSPA  |200       |null                |
-|FinalApi|GET   |/investments/companies/2/transactions|FinalSPA  |200       |null                |
-|FinalApi|GET   |/investments/userinfo                |FinalSPA  |401       |invalid_token       |
-|FinalApi|GET   |/investments/companies/2/transactions|FinalSPA  |401       |invalid_token       |
-|FinalApi|GET   |/investments/companies/2/transactions|FinalSPA  |200       |null                |
-|FinalApi|GET   |/investments/userinfo                |FinalSPA  |200       |null                |
-|FinalApi|GET   |/investments/companies/2/transactions|FinalSPA  |500       |exception_simulation|
+|apiName |method|path                     |clientId  |statusCode|errorCode           |
++--------+------+-------------------------+----------+----------+--------------------+
+|FinalApi|GET   |/companies               |FinalSPA  |200       |null                |
+|FinalApi|GET   |/userinfo                |FinalSPA  |200       |null                |
+|FinalApi|GET   |/companies/2/transactions|FinalSPA  |200       |null                |
+|FinalApi|GET   |/userinfo                |FinalSPA  |401       |invalid_token       |
+|FinalApi|GET   |/companies/2/transactions|FinalSPA  |401       |invalid_token       |
+|FinalApi|GET   |/companies/2/transactions|FinalSPA  |200       |null                |
+|FinalApi|GET   |/userinfo                |FinalSPA  |200       |null                |
+|FinalApi|GET   |/companies/2/transactions|FinalSPA  |500       |exception_simulation|
 ```
 
 You can provide powerful ways for operational staff to resolve code-level problems, and enable qualities like DevOps resolving 80% of production incidents without the need to involve a specialist developer.

@@ -62,19 +62,19 @@ public async initializeApi(): Promise<void> {
         origin: this.configuration.api.trustedOrigins,
         maxAge: 86400,
     };
-    this.expressApp.use('/api/*_', cors(corsOptions) as any);
-    this.expressApp.use('/api/*_', this.apiController.onWriteHeaders);
+    this.expressApp.use('/*_', cors(corsOptions) as any);
+    this.expressApp.use('/*_', this.apiController.onWriteHeaders);
 
-    this.expressApp.use('/api/*_', this.catch(this.apiLogger.logRequest));
-    this.expressApp.use('/api/*_', this.catch(this.apiController.authorizationHandler));
+    this.expressApp.use('/*_', this.catch(this.apiLogger.logRequest));
+    this.expressApp.use('/*_', this.catch(this.apiController.authorizationHandler));
 
-    this.expressApp.get('/api/companies', this.catch(this.apiController.getCompanyList));
+    this.expressApp.get('/companies', this.catch(this.apiController.getCompanyList));
     this.expressApp.get(
-        '/api/companies/:id/transactions',
+        '/companies/:id/transactions',
         this.catch(this.apiController.getCompanyTransactions));
 
-    this.expressApp.use('/api/*_', this.apiController.onRequestNotFound);
-    this.expressApp.use('/api/*_', this.apiController.onException);
+    this.expressApp.use('/*_', this.apiController.onRequestNotFound);
+    this.expressApp.use('/*_', this.apiController.onException);
 }
 ```
 
@@ -315,19 +315,19 @@ By default this leads to lightweight output as follows:
 [
     {
         "utcTime": "2024-04-07T19:18:11.133Z",
-        "path": "/api/companies",
+        "path": "/companies",
         "method": "GET",
         "statusCode": 200
     }
     {
         "utcTime": "2024-04-07T19:18:11.268Z",
-        "path": "/api/companies",
+        "path": "/companies",
         "method": "GET",
         "statusCode": 200
     }
     {
         "utcTime": "2024-04-07T19:18:12.757Z",
-        "path": "/api/companies/1/transactions",
+        "path": "/companies/1/transactions",
         "method": "GET",
         "statusCode": 200
     }
@@ -374,7 +374,7 @@ API logs include backend errors, like network errors calling OAuth endpoints, al
 ```json
 {
   "utcTime": "2024-04-07T19:19:44.945Z",
-  "path": "/api/companies",
+  "path": "/companies",
   "method": "GET",
   "statusCode": 500,
   "error": {
