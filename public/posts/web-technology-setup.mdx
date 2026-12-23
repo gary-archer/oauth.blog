@@ -633,7 +633,9 @@ To debug a TypeScript SPA I add a *.vscode/launch.json* configuration file with 
             "type": "chrome",
             "request": "launch",
             "name": "Launch SPA",
-            "url": "https://www.authsamples-dev.com"
+            "url": "https://www.authsamples-dev.com",
+            "webRoot": "${workspaceFolder}/spa",
+            "sourceMaps": true
         }
     ]
 }
@@ -659,10 +661,13 @@ To debug a TypeScript API I use a similar mechanism, where the */.vscode/launch.
             "type": "node",
             "request": "launch",
             "name": "Launch API",
-            "runtimeArgs": ["--import", "tsx"],
-            "args": ["src/host/startup/app.ts"],
-            "outputCapture": "std",
-            "skipFiles": ["<node_internals>/**"]
+            "runtimeExecutable": "tsx",
+            "program": "${workspaceFolder}/src/host/app.ts",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "skipFiles": [
+                "<node_internals>/**"
+            ]
         }
     ]
 }
