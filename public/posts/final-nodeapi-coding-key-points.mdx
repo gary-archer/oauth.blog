@@ -142,24 +142,24 @@ export class ChildContainerMiddleware {
 The *HttpServerConfiguration* class declares HTTP route metadata to manage resolving controller objects and invoking actions:
 
 ```typescript
-private getApplicationRoutesMetadata(apiBasePath: string): RouteMetadata[] {
+private getApplicationRoutesMetadata(): RouteMetadata[] {
 
     return [
         {
             method: 'get',
-            path: `${apiBasePath}/userinfo`,
+            path: '/userinfo',
             controller: UserInfoController,
             action: (c: UserInfoController) => c.getUserInfo,
         },
         {
             method: 'get',
-            path: `${apiBasePath}/companies`,
+            path: '/companies',
             controller: CompanyController,
             action: (c: CompanyController) => c.getCompanyList,
         },
         {
             method: 'get',
-            path: `${apiBasePath}/companies/:id/transactions`,
+            path: '/companies/:id/transactions',
             controller: CompanyController,
             action: (c: CompanyController) => c.getCompanyTransactions,
         },
