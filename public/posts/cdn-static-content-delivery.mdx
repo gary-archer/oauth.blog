@@ -91,14 +91,15 @@ When the *deploy.sh* script is run, it simply invokes *aws s3 cp* to copy the *.
 
 ```markdown
 Deploying files to S3 ...
-upload: .package/spa/index.html to s3://www.authsamples.com/spa/index.html
 upload: .package/favicon.ico to s3://www.authsamples.com/favicon.ico
-upload: .package/spa/app.80811f15.bundle.js to s3://www.authsamples.com/spa/app.80811f15.bundle.js
+upload: .package/spa/index.html to s3://www.authsamples.com/spa/index.html
 upload: .package/spa/app.80811f15.css to s3://www.authsamples.com/spa/app.80811f15.css
+upload: .package/spa/app.80811f15.bundle.js to s3://www.authsamples.com/spa/app.80811f15.bundle.js
 upload: .package/spa/vendor.80811f15.bundle.js to s3://www.authsamples.com/spa/vendor.80811f15.bundle.js
+upload: .package/spa/rolldown-runtime.80811f15.bundle.js to s3://www.authsamples.com/spa/rolldown-runtime.80811f15.bundle.js
 ```
 
-Once the upload completes a number of files exist in the S3 bucket, where the SPA files are located in an *spa* subfolder. Other micro frontends could be added in other subfolders, so that the deployment allows for future growth.
+Once the upload completes a number of files exist in the S3 bucket, where the SPA files are located in an *spa* subfolder. The content delivery supports future growth, since I could deploy additional micro-frontends to other subfolders.
 
 ![spa subfolder](../images/610/spa-subfolder.jpg?v=20260823)
 

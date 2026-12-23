@@ -60,9 +60,35 @@ The final SPA calls APIs via a dedicated *bff* subdomain that runs in the same p
 
 Although there is a cookie layer, the overall architecture and key behaviours of the important components (the SPA and API) remain the same as this blog's early code samples. They continue to use all of the productivity benefits that OAuth's core design enables.
 
-### Deployed Environments
+### Micro Frontends
 
-I designed the following URLs for the deployed AWS environment. The */spa* path for the SPA indicates that you could deploy additional micro-frontends for the same business area alongside it and share the same cookies. Similarly, you could deploy additional APIs under the API base URL:
+When you develop SPAs, multiple micro-frontends can run at different paths within a web domain, and share cookies issued by a backend for frontend. The final SPA demonstrates this approach, with a */spa* path and a *base* path expressed in its *index.html* file.
+
+```html
+<!DOCTYPE html>
+<html lang='en'>
+    <head>
+        <meta charset='utf-8'>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <base href='/spa/'>
+        <title>OAuth Demo App</title>
+
+        <link rel='stylesheet' href='app.css'>
+    </head>
+    <body>
+        <div id='root'></div>
+
+        <script type='module' src='vendor.bundle.js'></script>
+        <script type='module' src='app.bundle.js'></script>
+    </body>
+</html>
+```
+
+I also run with the */spa* path during development, to enable the SPA under development to potentially navigate to other paths within a micro-frontend developer setup.
+
+### SPA Internet URLs
+
+I use the following URLs for the deployed AWS environment. The deployment supports multiple micro-frontends, each of which can call multiple APIs with distinct path prefixes.
 
 | Component | Base URL |
 | --------- | -------- |
@@ -119,7 +145,7 @@ For this blog, I use two types of token handler, whose code you can study:
 - When the SPA connects to low cost AWS lambda APIs, it uses a [Serverless Token Handler](https://github.com/gary-archer/oauth.tokenhandler.serverless) that also runs as a lambda function.
 - When the SPA connects to cloud native APIs, it uses a [Cloud Native Token Handler](https://github.com/gary-archer/oauth.tokenhandler.cloudnative) that integrates with a cloud native API gateway.
 
-A token handler externalizes cookies and CORS responsibilities from both web and API components. It also gives SPAs additional deployment choices. You can easily split a large SPA into micro frontends, that run at different paths, and share the same API-issued cookies. Alternatively, you can run multiple SPAs with token handlers, on distinct domains, to isolate cookies between SPAs.
+A token handler externalizes cookies and CORS code from both web and API components. It gives SPAs additional deployment choices. You can split a large SPA into multiple smaller apps at distinct paths. All apps then share both cookies and cross-site scripting (XSS) threats. Alternatively, you can run multiple SPAs and token handlers on distinct domains, to isolate both cookies and XSS threats. 
 
 ### Where Are We?
 

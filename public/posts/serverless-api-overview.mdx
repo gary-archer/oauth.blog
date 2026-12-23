@@ -12,18 +12,39 @@ The Serverless API behaves equivalently to the earlier <a href='api-architecture
 
 ![spa and api](../images/620/spa-and-api.jpg?v=20261223)
 
-### API URLs
 
-During development the API runs as a standalone component. I create an API client for [Vitest](https://github.com/vitest-dev/vitest) automated tests and use the API client in integration tests and a load test. To call the API, tests must get user-level access tokens. The API accepts mock access tokens when you point it to a mock authorization server:
+### API Internet URLs
+
+When you deploy an API to the internet, you typically host it behind an API gateway and give it a path prefix. This blog's final APIs uses a prefix of *investments*. When the API gateway receives incoming requests, it matches them to an API subdomain and strips the path prefix before forwarding the request to the API. The following example Kong API gateway API route demonstrates the approach.
+
+```yaml
+services:
+- name: finalapi
+  url: http://investments-api:3000
+  routes:
+  - name: finalapi-route
+    hosts:
+    - api.authsamples.com
+    paths:
+    - /investments
+    strip_path: true
+```
+
+
+### API Local URLs
+
+During development, this blog's final APIs use endpoints without a path prefix. I create an API client for [Vitest](https://github.com/vitest-dev/vitest) automated tests and use the API client to call the following URLs during integration tests and a load test. 
 
 | Component | Base URL |
 | --------- | -------- |
 | API | *https://api.authsamples-dev.com:446* |
 | Mock Authorization Server | *https://login.authsamples-dev.com:447* |
 
+API tests get user-level access tokens to call the API and verify OAuth security logic. The API accepts mock access tokens when you point it to a mock authorization server.
+
 ### Step 1: Get the Code
 
-Clone the GitHub repository and browse the README. Make sure your local computer has the prerequisites tools and perform any required administrator setup.
+To get started with the API, clone the GitHub repository and browse the README. Make sure your local computer has the prerequisites tools and perform any required administrator setup.
 
 ```bash
 git clone https://github.com/gary-archer/oauth.apisample.serverless
