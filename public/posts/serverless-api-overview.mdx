@@ -14,7 +14,7 @@ The Serverless API behaves equivalently to the earlier <a href='api-architecture
 
 ### API URLs
 
-During development the API runs as a standalone component. You can use either mocha tests or a load test as the API client. To call the API, tests must get user-level access tokens. The API accepts mock access tokens when you point it to a mock authorization server:
+During development the API runs as a standalone component. I create an API client for [Vitest](https://github.com/vitest-dev/vitest) automated tests and use the API client in integration tests and a load test. To call the API, tests must get user-level access tokens. The API accepts mock access tokens when you point it to a mock authorization server:
 
 | Component | Base URL |
 | --------- | -------- |
@@ -96,7 +96,7 @@ To resolve these issues, the serverless API code sample implements OAuth securit
 
 ### Step 4: Run Integration Tests
 
-To run mocha tests, you must run the API with a configuration that points to a mock authorization server. Stop the API if it is running, then re-run it via this command:
+To run tests, you must run the API with a configuration that points to a mock authorization server. Stop the API if it is running, then re-run it via this command:
 
 ```bash
 ./testsetup.sh

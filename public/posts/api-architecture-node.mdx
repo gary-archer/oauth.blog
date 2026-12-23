@@ -14,7 +14,7 @@ This blog's API has a couple of simple endpoints that return mock data for a mon
 
 ### API URLs
 
-During development the API runs as a standalone component. You can use either mocha tests or a load test as the API client. These tests get user-level access tokens to call the API and verify some OAuth security use cases. The API accepts mock access tokens when you point it to a mock authorization server:
+During development the API runs as a standalone component. I create an API client for [Vitest](https://github.com/vitest-dev/vitest) automated tests and use the API client in integration tests and a load test. These tests get user-level access tokens to call the API and verify some OAuth security use cases. The API accepts mock access tokens when you point it to a mock authorization server:
 
 | Component | Base URL |
 | --------- | -------- |
@@ -53,7 +53,7 @@ https://api.authsamples-dev.com:446/investments/companies
 
 ### Step 3: Run Integration Tests
 
-To run mocha tests, you must run the API with a configuration that points to a mock authorization server. Stop the API if it is running, then re-run it via the following command:
+To run tests, you must run the API with a configuration that points to a mock authorization server. Stop the API if it is running, then re-run it via the following command:
 
 ```bash
 ./testsetup.sh

@@ -196,11 +196,11 @@ You should test OAuth API security frequently as part of a secure API developmen
 ```typescript
 describe('OAuth API Tests', () => {
 
-    before( async () => {
+    beforeAll( async () => {
         await authorizationServer.start();
     });
 
-    after( async () => {
+    afterAll( async () => {
         await authorizationServer.stop();
     });
     

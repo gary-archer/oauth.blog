@@ -22,7 +22,7 @@ Each of this blog's final APIs include both integration tests and a basic load t
 
 | API Technology | Test Technology |
 | -------------- | --------------- |
-| <a href='api-architecture-node.mdx'>Node.js</a> | Mocha |
+| <a href='api-architecture-node.mdx'>Node.js</a> | Vitest |
 | <a href='net-core-code-sample-overview.mdx'>NET</a> | xUnit |
 | <a href='java-spring-boot-api-overview.mdx'>Java</a> | JUnit |
 
@@ -61,11 +61,11 @@ The following screenshot shows the test output. API developers could publish cat
 A mock authorization server is created at the start of a test run, then torn down once all tests have run:
 
 ```typescript
-before( async () => {
+beforeAll( async () => {
     await authorizationServer.start();
 });
 
-after( async () => {
+afterAll( async () => {
     await authorizationServer.stop();
 });
 ```
@@ -114,7 +114,7 @@ export class MockAuthorizationServer {
         };
         this.keysJson = JSON.stringify(keys);
 
-        const pfxFile = await readFile('./certs/authsamples-dev.ssl.p12');
+        const pfxFile = await readFile('../certs/authsamples-dev.ssl.p12');
         const serverOptions = {
             pfx: pfxFile,
             passphrase: 'Password1',
