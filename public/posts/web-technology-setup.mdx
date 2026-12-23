@@ -56,11 +56,7 @@ When you run *npm ci*, a clean install of your dependencies download to a *node_
 
 ![node modules](../images/90/node-modules.jpg)
 
-You consume each library as JavaScript, even if it is coded in TypeScript. Each library should include type definition files like *index.d.ts* file for TypeScript consumers, to enable type checking and intellisense for its public interface. You can find browser types under the *node_modules/typescript/lib* folder, with types for browser controls like *HTMLInputElement* and for browser events like *MouseEvent*.
-
-<div className='smallimage'>
-    <img src='../images/90/typescript-lib.jpg' alt='typescript library' />
-</div>
+You consume each library as JavaScript, even if it is coded in TypeScript. Each library should include type definition files like *index.d.ts* file for TypeScript consumers, to enable type checking and intellisense for its public interface.
 
 ### Writing Code: HTML
 
@@ -621,7 +617,7 @@ ws.addEventListener('message', (event: MessageEvent<string>) => {
 });
 ```
 
-The portable live reload implementation enables me to upgrade either the bundler or the HTTP server independently. The deeper behaviour is the use of portable production mechanisms for web asset delivery and web security during development. This setup enables you to find and resolve technical issues early. The only development difference is a non-optimized build with debugging support.
+This portable live reload pattern enables me to upgrade either the bundler or the HTTP server independently. The deeper behaviour is the use of production mechanisms for web asset delivery and web security during development. This setup enables you to find and resolve technical issues early. The only development difference is a non-optimized build with debugging support.
 
 ### Decompiling Code: Debugging
 
@@ -691,7 +687,7 @@ public static getErrorStack(error: UIError): ErrorLine | null {
 
 In debug builds I render stack traces as raw strings in an error details dialog:
 
-![exception display](../images/90/frontend-exception-display.jpg?v=20260302)
+![exception display](../images/90/frontend-exception-display.jpg?v=20261223)
 
 Given a stack trace and sourcemap files, I can use an [Online Source Mapper](https://sourcemaps.info/) to paste in the exception stack trace and the source map contents. The tool then re-renders the call stack using locations from the original TypeScript code.
 

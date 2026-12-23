@@ -4,7 +4,9 @@ In the <a href='web-architecture-goals.mdx'>Web Architecture Goals</a> post I su
 
 ### Code Sample Goal
 
-The initial SPA code sample demonstrates secure, modern, productive OAuth development setups. The OAuth integration separates concerns so that web developers focus on the customer experience, while API developers protect data. Future code samples will extend the initial SPA and API further.
+The initial SPA code sample demonstrates secure, modern, productive OAuth development setups. Both web and API developers use access tokens configured by an identity person, and externalize all of the lower level security.
+
+The OAuth integration separates concerns so that web developers focus on the customer experience, while API developers receive attributes they need to protect data. The initial code sample focuses on connecting all parts.
 
 ### Business Focused Development
 
@@ -18,7 +20,7 @@ The following table summarises the business-like behaviours that the initial cod
 | Reliable | Both the SPA and API handle expiry and other failure conditions in a solid manner. |
 | Real World URLs | The SPA makes cross domain calls to the API on the local computer, and you can view its OAuth messages. |
 
-The code sample uses a production-like setup on a development workstation. Identical technical behaviours would execute in deployed environments. At a real organization this would prevent mistakes and improve the time to market.
+The code sample also uses a production-like setup on a development workstation. Identical technical behaviours would execute in deployed environments. At a real organization this would prevent mistakes and improve the time to market.
 
 ### Code Download
 
@@ -68,17 +70,17 @@ On a development computer I almost never use URLs like *http://localhost:3000* f
 
 The web static content host also applies a restrictive Content Security Policy (CSP), to protect against XSS threats. Developing with domain names encourages web developers to more fully understand browser behaviours and improve the security of their SPAs.
 
-The use of domain names requires some initial infrastructure work. Once complete, you run with the same security as production systems, so you can avoid most deployment mistakes. You also have rich capabilities for testing OAuth flows on a development workstation.
+The use of domain names requires some initial infrastructure work. Once complete, you run with the same security as production systems, so you can avoid most deployment mistakes. You also have the best capabilities for testing OAuth flows on a development workstation.
 
 ### Code Sample Theme
 
 This blog's code samples represent a fictional financial scenario, that pretends to display sensitive investment details. In a real financial app you would need to protect this type of data carefully:
 
-![List View](../images/20/list-view.jpg?v=20251229)
+![List View](../images/20/list-view.jpg?v=20261223)
 
 The actual data is just made up and does not represent anything real. The SPA receives fixed JSON data from the API and renders it. The SPA views include a basic *Transactions View* and you can imagine that this contains money transaction details.
 
-![Details View](../images/20/details-view.jpg?v=20251229)
+![Details View](../images/20/details-view.jpg?v=20261223)
 
 This view primarily exists to demonstrate navigation and deep linking, where an access token must be retrieved before the SPA can present its view. Users can bookmark URLs to secured resources, and the SPA may need to renew a token or re-authenticate the user before presenting the view:
 

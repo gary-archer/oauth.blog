@@ -4,7 +4,7 @@ Previously I summarised the behaviour of the initial <a href='basicspa-overview.
 
 ### Step 1: View Code in an IDE
 
-I use [Visual Studio Code](https://code.visualstudio.com/) as a mainstream editor for developing web frontends and APIs using JavaScript-based code. Both the SPA and API use a *config.json* file with their configuration settings:
+I use [Visual Studio Code](https://code.visualstudio.com/) as a mainstream editor for developing web frontends and APIs using JavaScript-based code. To store configuration settings, the SPA uses an *spa.config.json* file and the API uses an *api.config.json* file:
 
 <div className='smallimage'>
     <img src='../images/30/code-layout.jpg?v=20260620' alt='Code layout' />
@@ -108,7 +108,7 @@ elif [ "$PLATFORM" == 'LINUX' ]; then
 fi
 ```
 
-The first child terminal uses the rolldown tool to build the SPA's TypeScript code into JavaScript bundles that the browser can execute. It then run a development web server on port 443 to serve HTML, CSS and JavaScript as web static content:
+The first child terminal uses the Rolldown tool to build the SPA's TypeScript code into JavaScript bundles that the browser can execute. It then run a development web server on port 443 to serve HTML, CSS and JavaScript as web static content:
 
 ![Running SPA](../images/30/running-spa.jpg?v=20261205)
 
@@ -120,7 +120,7 @@ The second child terminal runs the API. On a development workstation you have to
 
 The *start.sh* script then invokes a browser at *https://www.authsamples-dev.com*. The subpath gives the web domain space to grow, so that you could deploy multiple SPAs as micro frontends at different paths. Initially, the SPA attempts to load its home view and call the API to get data. However, the SPA does not have an access token yet so it redirects the user to a login required view:
 
-![Login Required](../images/30/login-required.jpg?v=20251229)
+![Login Required](../images/30/login-required.jpg?v=20261223)
 
 The SPA never issues abrupt login redirects and instead guides the user, who can initiate the login. This provides good usability and also prevents the potential for redirect loops if you ever use incorrect OAuth configuration settings for the SPA or API.
 
@@ -128,11 +128,11 @@ The SPA never issues abrupt login redirects and instead guides the user, who can
 
 Once user authentication completes, the SPA renders hard coded fictional data returned from the API. This data is secured using OAuth access tokens. 
 
-![List view](../images/20/list-view.jpg?v=20251229)
+![List view](../images/30/list-view.jpg?v=20261223)
 
 The first API call is to *https://api.authsamples-dev.com:446/companies*, and if you browse there directly you get a 401 response, since direct browsing to APIs does not send an OAuth access token:
 
-![API browser access](../images/30/api-browser-access.jpg?v=20251229)
+![API browser access](../images/30/browse-to-api.jpg)
 
 To enable the SPA to successfully call APIs, this blog's early APIs implement [Cross Origin Request Sharing](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS), to grant the SPA's precise domain the cross-origin permissions to call the API.
 
@@ -144,7 +144,7 @@ You can click one of the *View Transactions* links to navigate to the SPA's seco
 https://www.authsamples-dev.com/#company=2
 ```
 
-![Company 1](../images/20/details-view.jpg?v=20251229)
+![Company 1](../images/30/details-view.jpg?v=20251229)
 
 Users can bookmark SPA locations. You can simulate this in a new browser tab or window, by opening transactions for a particular company. The user is prompted to sign in again, and then returns to the bookmarked screen:
 
@@ -162,13 +162,13 @@ This usability problem is easily fixed by storing OAuth tokens in local storage,
 
 Developers need to understand OAuth messages, which are sent using an HTTP language, with input and output parameter names defined in OAuth specifications. An  authorization request begins the login process, and includes a number of query string parameters:
 
-![HTTP debugging](../images/30/http-debugging.jpg?v=20260706)
+![HTTP debugging](../images/30/http-debugging.jpg?v=20261223)
 
 ### Step 11: View Security Library Logs
 
 The SPA can report *oidc-client-ts* logs, to provide visualisation of its behaviours. Activate logs by adding a *#log=debug* query parameter to the browser's URL, then viewing the browser console. The following screenshot uses Google Chrome development tools. Note that I select the *Verbose* level to show debug messages and *Preserve Log* to maintain messages before and after login redirects.
 
-![OAuth debugging](../images/30/oauth-debugging.jpg?v=20251229)
+![OAuth debugging](../images/30/oauth-debugging.jpg?v=20261223)
 
 ### Where Are We?
 
