@@ -26,7 +26,7 @@ Both the SPA and API use configuration files that highlight important OAuth sett
     "oauth": {
         "authority":        "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "clientId":         "hje94a2jj3lgkobkh57ikenhh",
-        "redirectUri":      "https://www.authsamples-dev.com/spa/callback",
+        "redirectUri":      "https://www.authsamples-dev.com/callback",
         "scope":            "openid profile"
     }
 }
@@ -118,7 +118,7 @@ The second child terminal runs the API. On a development workstation you have to
 
 ### Step 6: Sign In to the SPA
 
-The *start.sh* script then invokes a browser at *https://www.authsamples-dev.com/spa*. The subpath gives the web domain space to grow, so that you could deploy multiple SPAs as micro frontends at different paths. Initially, the SPA attempts to load its home view and call the API to get data. However, the SPA does not have an access token yet so it redirects the user to a login required view:
+The *start.sh* script then invokes a browser at *https://www.authsamples-dev.com*. The subpath gives the web domain space to grow, so that you could deploy multiple SPAs as micro frontends at different paths. Initially, the SPA attempts to load its home view and call the API to get data. However, the SPA does not have an access token yet so it redirects the user to a login required view:
 
 ![Login Required](../images/30/login-required.jpg?v=20251229)
 
@@ -141,7 +141,7 @@ To enable the SPA to successfully call APIs, this blog's early APIs implement [C
 You can click one of the *View Transactions* links to navigate to the SPA's second view. Alternatively, you can type the following format of URL into the browser's address bar:
 
 ```markdown
-https://www.authsamples-dev.com/spa/#company=2
+https://www.authsamples-dev.com/#company=2
 ```
 
 ![Company 1](../images/20/details-view.jpg?v=20251229)

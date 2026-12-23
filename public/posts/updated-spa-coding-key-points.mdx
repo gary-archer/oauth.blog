@@ -81,7 +81,7 @@ private async performAccessTokenRenewalViaIframeRedirect(): Promise<void> {
 
 The *IFrameApp* object gets instantiated when the authorization server sends a redirect response back to the SPA, with a URL of the following form, containing the authorization code:
 
-- *https://www.authsamples-dev.com/spa/callback?code=xxx&state=yyy*
+- *https://www.authsamples-dev.com/callback?code=xxx&state=yyy*
 
 The job of the iframe app is to call the *signinSilentCallback* method of the *oidc-client-ts* library:
 
@@ -205,8 +205,8 @@ For best reliability, you could also store a refresh token in local storage and 
         "provider":               "cognito",
         "authority":              "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "clientId":               "1m4c53b8uup5qkqvdn4l0e0fb5",
-        "redirectUri":            "https://www.authsamples-dev.com/spa/callback",
-        "postLogoutRedirectUri":  "https://www.authsamples-dev.com/spa/logoutcallback",
+        "redirectUri":            "https://www.authsamples-dev.com/callback",
+        "postLogoutRedirectUri":  "https://www.authsamples-dev.com/logoutcallback",
         "scope":                  "openid profile https://api.authsamples.com/investments",
         "customLogoutEndpoint":   "https://login.authsamples.com/logout"
     }
@@ -276,7 +276,7 @@ public async startLogout(): Promise<void> {
 }
 ```
 
-I also extended the SPA's startup handling of OAuth callbacks, to handle logout responses before login responses. The SPA receives the post logout response at a */spa/logoutcallback* path, and then redirects to the SPA's hash-based location of *#loggedout*.
+I also extended the SPA's startup handling of OAuth callbacks, to handle logout responses before login responses. The SPA receives the post logout response at a */logoutcallback* path, and then redirects to the SPA's hash-based location of *#loggedout*.
 
 ```typescript
 public async handleOAuthCallback(): Promise<void> {

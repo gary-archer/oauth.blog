@@ -32,8 +32,8 @@ In this post I explain some setup details for the Entra ID authorization server.
 
 | Component | URL |
 | --------- | --- |
-| API | *https://api.authsamples-dev.com:446/api* |
-| SPA | *https://www.authsamples-dev.com/spa* |
+| API | *https://api.authsamples-dev.com:446* |
+| SPA | *https://www.authsamples-dev.com* |
 
 To get a working system you would need to follow the steps in this post for your own Microsoft account and then reconfigure the apps. The configuration is a little complex though, due to my requirement to issue custom claims to access tokens.
 
@@ -167,8 +167,8 @@ For the SPA's *spa.config.json* file, update both the *Tenant ID* and the SPA's 
     "oauth": {
         "authority":              "https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/v2.0",
         "clientId":               "e9a29a01-21b4-4533-bae6-438141ebc05c",
-        "redirectUri":            "https://www.authsamples-dev.com/spa/callback",
-        "postLogoutRedirectUri":  "https://www.authsamples-dev.com/spa/logoutcallback",
+        "redirectUri":            "https://www.authsamples-dev.com/callback",
+        "postLogoutRedirectUri":  "https://www.authsamples-dev.com/logoutcallback",
         "scope":                  "openid api://552b475c-471d-43a1-9dfe-f6b895931110/investments"
     }
 }
@@ -210,7 +210,7 @@ For the API's *api.config.json* file, update the *Tenant ID*, *Audience* and *Cl
 
 ### Step 11. Build and Run the SPA and API
 
-Next, run the following script, which does not require administrator privileges, to run the SPA on port 443. The default browser then runs at *https://www.authsamples-dev.com/spa/*. The SPA redirects to Entra ID and you can sign in with one of the test user accounts.
+Next, run the following script, which does not require administrator privileges, to run the SPA on port 443. The default browser then runs at *https://www.authsamples-dev.com*. The SPA redirects to Entra ID and you can sign in with one of the test user accounts.
 
 ```bash
 ./start.sh

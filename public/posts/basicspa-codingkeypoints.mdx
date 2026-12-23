@@ -90,7 +90,7 @@ The SPA configuration contains the following values, to enable the SPA to connec
     "oauth": {
         "authority":        "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "clientId":         "hje94a2jj3lgkobkh57ikenhh",
-        "redirectUri":      "https://www.authsamples-dev.com/spa/callback",
+        "redirectUri":      "https://www.authsamples-dev.com/callback",
         "scope":            "openid profile"
     }
 }
@@ -208,10 +208,10 @@ The initial SPA only sends a single API request at a time. This blog's final UI 
 
 When the login completes, the authorization server returns a response to the SPA's redirect URI. This causes the SPA's *index.html* to reload. The SPA must handle the login response as part of its application startup. If the SPA starts normally or as part of a page reload, *handleLoginResponse* is a no-op, but if it is an authorization response the current URL will have one of the following forms:
 
-- *https://www.authsamples-dev.com/spa/callback?code=xxx&state=yyy*
-- *https://www.authsamples-dev.com/spa/callback?error=invalid_request&state=yyy*
+- *https://www.authsamples-dev.com/callback?code=xxx&state=yyy*
+- *https://www.authsamples-dev.com/callback?error=invalid_request&state=yyy*
 
-The SPA uses a redirect URI of *https://localhost/spa/callback*. Even though the initial SPA uses hash-based routing, the callback path should use a path, since many authorization servers do not allow redirect URIs with hash fragments. The SPA first detects an authorization response and then asks the *oidc-client-ts* library to process it. The response handling code then performs the following actions:
+The SPA uses a redirect URI of *https://www.authsamples-dev.com/callback*. Even though the initial SPA uses hash-based routing, the callback path should use a path, since many authorization servers do not allow redirect URIs with hash fragments. The SPA first detects an authorization response and then asks the *oidc-client-ts* library to process it. The response handling code then performs the following actions:
 
 - Restores the location and state that was saved before the redirect.
 - Removes the authorization response's query parameters from the browser history.
@@ -249,7 +249,7 @@ public async handleLoginResponse(): Promise<void> {
 }
 ```
 
-The above code enables *deep linking*, where a user can bookmark a location like *https://www.authsamples-dev.com/spa/#company=2*, then access it in a new browser session. After signing in, the user returns to their bookmarked location.
+The above code enables *deep linking*, where a user can bookmark a location like *https://www.authsamples-dev.com/#company=2*, then access it in a new browser session. After signing in, the user returns to their bookmarked location.
 
 Note also that the SPA only processes authorization responses when it has a stored state. This simple measure helps to prevent unwelcome error displays if events such as the following occur:
 

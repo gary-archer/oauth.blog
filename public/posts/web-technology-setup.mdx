@@ -72,7 +72,6 @@ The SPA's entry point is its *index.html* file, which references JavaScript and 
     <head>
         <meta charset='utf-8'>
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <base href='/spa/'>
         <title>OAuth Demo App</title>
 
         <link rel='stylesheet' href='app.css'>
@@ -509,7 +508,7 @@ const httpsOptions = {
 
 const server = https.createServer(httpsOptions, app);
 
-const spaBasePath = '/spa/';
+const spaBasePath = '/';
 const spaPhysicalRoot = 'dist';
 app.use(spaBasePath, express.static(spaPhysicalRoot));
 
@@ -569,7 +568,7 @@ export function notifyBrowser(): Plugin {
             if (!isOpen) {
 
                 isOpen = true;
-                open(`${webHostUrl}/spa/`);
+                open(webHostUrl);
 
             } else {
 
@@ -638,7 +637,7 @@ To debug a TypeScript SPA I add a *.vscode/launch.json* configuration file with 
             "type": "chrome",
             "request": "launch",
             "name": "Launch SPA",
-            "url": "https://www.authsamples-dev.com/spa/"
+            "url": "https://www.authsamples-dev.com"
         }
     ]
 }
