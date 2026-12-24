@@ -162,14 +162,14 @@ For the SPA's *spa.config.json* file, update both the *Tenant ID* and the SPA's 
 ```json
 {
     "app": {
-        "apiBaseUrl":             "https://api.authsamples-dev.com:446"
+        "apiBaseUrl": "https://api.authsamples-dev.com:446"
     },
     "oauth": {
-        "authority":              "https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/v2.0",
-        "clientId":               "e9a29a01-21b4-4533-bae6-438141ebc05c",
-        "redirectUri":            "https://www.authsamples-dev.com/callback",
-        "postLogoutRedirectUri":  "https://www.authsamples-dev.com/logoutcallback",
-        "scope":                  "openid api://552b475c-471d-43a1-9dfe-f6b895931110/investments"
+        "authority":             "https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/v2.0",
+        "clientId":              "e9a29a01-21b4-4533-bae6-438141ebc05c",
+        "redirectUri":           "https://www.authsamples-dev.com/callback",
+        "postLogoutRedirectUri": "https://www.authsamples-dev.com/logoutcallback",
+        "scope":                 "openid api://552b475c-471d-43a1-9dfe-f6b895931110/investments"
     }
 }
 ```
@@ -191,18 +191,17 @@ For the API's *api.config.json* file, update the *Tenant ID*, *Audience* and *Cl
         "proxyUrl": "http://127.0.0.1:8888"
     },
     "oauth": {
-        "jwksEndpoint":                  "https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/discovery/v2.0/keys",
-        "tokenEndpoint":                 "https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/oauth2/v2.0/token",
-        "userInfoEndpoint":              "https://graph.microsoft.com/oidc/userinfo",
-        "issuer":                        "https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/v2.0",
-        "audience":                      "552b475c-471d-43a1-9dfe-f6b895931110",
-        "algorithm":                     "RS256",
-        "scope":                         "investments",
-        "claimsCacheTimeToLiveMinutes":  15,
+        "jwksEndpoint":     "https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/discovery/v2.0/keys",
+        "tokenEndpoint":    "https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/oauth2/v2.0/token",
+        "userInfoEndpoint": "https://graph.microsoft.com/oidc/userinfo",
+        "issuer":           "https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/v2.0",
+        "audience":         "552b475c-471d-43a1-9dfe-f6b895931110",
+        "algorithm":        "RS256",
+        "scope":            "investments",
         "graphClient": {
-            "clientId":                  "552b475c-471d-43a1-9dfe-f6b895931110",
-            "clientSecret":              "VFu8Q~i~l3Ysiji~jvBgmDphm_IhDLuuOTapkaCe",
-            "scope":                     "openid profile"
+            "clientId":     "552b475c-471d-43a1-9dfe-f6b895931110",
+            "clientSecret": "VFu8Q~i~l3Ysiji~jvBgmDphm_IhDLuuOTapkaCe",
+            "scope":        "openid profile"
         }
     }
 }

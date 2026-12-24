@@ -33,15 +33,13 @@ The test configuration that points to a mock JWKS URI can be considered one of t
 ```json
 {
     "oauth": {
-        "issuer":                        "testissuer.com",
-        "audience":                      "api.authsamples.com",
-        "algorithm":                     "ES256",
-        "scope":                         "investments",
-        "jwksEndpoint":                  "https://login.authsamples-dev.com:447/.well-known/jwks.json",
-        "userInfoEndpoint":              "https://login.authsamples-dev.com:447/oauth2/userInfo",
-        "jwksCooldownDuration":          0,
-        "delegationIdClaimName":        "origin_jti",
-        "claimsCacheTimeToLiveMinutes":  15
+        "issuer":               "testissuer.com",
+        "audience":             "api.authsamples.com",
+        "algorithm":            "ES256",
+        "scope":                "investments",
+        "jwksEndpoint":         "https://login.authsamples-dev.com:447/.well-known/jwks.json",
+        "userInfoEndpoint":     "https://login.authsamples-dev.com:447/oauth2/userInfo",
+        "jwksCooldownDuration": 0
     }
 }
 ```
@@ -138,9 +136,8 @@ This blog's API tests cover token validation and authorization behaviour. All of
 ```typescript
 it ('Get transactions returns 404 for companies that do not match the regions claim', async () => {
 
-    const jwtOptions = new MockTokenOptions();
+    const jwtOptions = new MockTokenOptions(sessionId);
     jwtOptions.useStandardUser();
-    jwtOptions.delegationId = this.delegationId;
     const accessToken = await authorizationServer.issueAccessToken(jwtOptions);
 
     const options = new ApiRequestOptions(accessToken);
@@ -160,7 +157,7 @@ public async issueAccessToken(options: MockTokenOptions): Promise<string> {
             iss: options.issuer,
             aud: options.audience,
             scope: options.scope,
-            delegation_id: options.delegationId,
+            delegation_id: options.sessionId,
             client_id: 'TestClient',
             sub: options.subject,
             manager_id: options.managerId,

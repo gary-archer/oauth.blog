@@ -13,13 +13,11 @@ APIs start by loading their configuration, which includes OAuth settings needed 
 ```json
 {
   "oauth": {
-    "issuer":                       "https://login.authsamples-dev.com",
-    "audience":                     "api.authsamples.com",
-    "algorithm":                    "ES256",
-    "scope":                        "investments",
-    "jwksEndpoint":                 "https://login.authsamples-dev.com:447/.well-known/jwks.json",
-    "delegationIdClaimName":        "origin_jti",
-    "claimsCacheTimeToLiveMinutes": 15
+    "issuer":       "https://login.authsamples-dev.com",
+    "audience":     "api.authsamples.com",
+    "algorithm":    "ES256",
+    "scope":        "investments",
+    "jwksEndpoint": "https://login.authsamples-dev.com:447/.well-known/jwks.json"
   }
 }
 ```
@@ -206,9 +204,8 @@ describe('OAuth API Tests', () => {
     
     it ('Call API returns 403 for invalid scope', async () => {
 
-        const jwtOptions = new MockTokenOptions();
+        const jwtOptions = new MockTokenOptions(sessionId);
         jwtOptions.useStandardUser();
-        jwtOptions.delegationId = this.delegationId;
         jwtOptions.scope = 'openid profile';
         const accessToken = await authorizationServer.issueAccessToken(jwtOptions);
 

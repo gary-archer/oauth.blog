@@ -49,16 +49,16 @@ The SPA's configuration reflects the updated authorization server settings:
 ```json
 {
     "app": {
-        "apiBaseUrl":             "https://api.authsamples-dev.com:446"
+        "apiBaseUrl": "https://api.authsamples-dev.com:446"
     },
     "oauth": {
-        "provider":               "cognito",
-        "authority":              "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-        "clientId":               "1m4c53b8uup5qkqvdn4l0e0fb5",
-        "redirectUri":            "https://www.authsamples-dev.com/callback",
-        "postLogoutRedirectUri":  "https://www.authsamples-dev.com/logoutcallback",
-        "scope":                  "openid profile email https://api.authsamples.com/investments",
-        "customLogoutEndpoint":   "https://login.authsamples.com/logout"
+        "provider":              "cognito",
+        "authority":             "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
+        "clientId":              "1m4c53b8uup5qkqvdn4l0e0fb5",
+        "redirectUri":           "https://www.authsamples-dev.com/callback",
+        "postLogoutRedirectUri": "https://www.authsamples-dev.com/logoutcallback",
+        "scope":                 "openid profile email https://api.authsamples.com/investments",
+        "customLogoutEndpoint":  "https://login.authsamples.com/logout"
     }
 }
 ```
@@ -78,13 +78,12 @@ The API configuration is also updated, to require the *investments* scope:
         "proxyUrl": "http://127.0.0.1:8888"
     },
     "oauth": {
-        "jwksEndpoint":                  "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
-        "userInfoEndpoint":              "https://login.authsamples.com/oauth2/userInfo",
-        "issuer":                        "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-        "audience":                      "",
-        "algorithm":                     "RS256",
-        "scope":                         "https://api.authsamples.com/investments",
-        "claimsCacheTimeToLiveMinutes":  15
+        "jwksEndpoint":     "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
+        "userInfoEndpoint": "https://login.authsamples.com/oauth2/userInfo",
+        "issuer":           "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
+        "audience":         "",
+        "algorithm":        "RS256",
+        "scope":            "https://api.authsamples.com/investments"
     }
 }
 ```
