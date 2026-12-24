@@ -15,7 +15,7 @@ The Serverless API behaves equivalently to the earlier <a href='api-architecture
 
 ### API Internet URLs
 
-When you deploy an API to the internet, you typically host it behind an API gateway and give it a path prefix. This blog's final APIs uses a prefix of *investments*. When the API gateway receives incoming requests, it matches them to an API subdomain and strips the path prefix before forwarding the request to the API. The following example Kong API gateway API route demonstrates the approach.
+When you deploy an API to the internet, you typically host it behind an API gateway and may give the API a path prefix. This blog's final APIs uses a prefix of *investments*. When the API gateway receives incoming requests, it matches them to an API subdomain and strips the path prefix before forwarding the request to the API. The following example Kong API gateway API route demonstrates the approach.
 
 ```yaml
 services:
