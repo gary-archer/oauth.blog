@@ -144,13 +144,13 @@ export class LoggerMiddleware implements middy.MiddlewareObj<APIGatewayProxyExte
     public before(request: middy.Request<APIGatewayProxyExtendedEvent, APIGatewayProxyResult>): void {
 
         const logEntry = this.loggerFactory.createLogEntry();
-        request.event.container.bind<LogEntryImpl>(BASETYPES.LogEntry).toConstantValue(logEntry);
+        request.event.container.bind<LogEntryImpl>(Interfaces.LogEntry).toConstantValue(logEntry);
         logEntry.start(request.event, request.context);
     }
 
     public after(request: middy.Request<APIGatewayProxyExtendedEvent, APIGatewayProxyResult>): void {
 
-        const logEntry = request.event.container.get<LogEntryImpl>(BASETYPES.LogEntry);
+        const logEntry = request.event.container.get<LogEntryImpl>(Interfaces.LogEntry);
         if (request.response && request.response.statusCode) {
             logEntry.setResponseStatus(request.response.statusCode);
         }

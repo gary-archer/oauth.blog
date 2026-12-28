@@ -459,7 +459,7 @@ export class UnhandledExceptionHandler {
     public handleException(exception: any, request: Request, response: Response, next: NextFunction): void {
 
         const container = response.locals.container as Container;
-        const logEntry = perRequestContainer.get<LogEntryImpl>(BASETYPES.LogEntry);
+        const logEntry = perRequestContainer.get<LogEntryImpl>(Interfaces.LogEntry);
         const error = ErrorUtils.fromException(exception);
 
         let clientError: ClientError;

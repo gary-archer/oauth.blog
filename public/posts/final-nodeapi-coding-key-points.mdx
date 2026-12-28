@@ -81,7 +81,7 @@ Inversify uses the following type of syntax to register dependencies. Some objec
 Dependency injection works differently in Node.js to languages such as C# and Java, since interfaces get erased after compilation. Inversify therefore accompanies each injected interface with a unique [JavaScript symbol](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol).
 
 ```typescript
-parentContainer.bind<OAuthConfiguration>(BASETYPES.OAuthConfiguration)
+parentContainer.bind<OAuthConfiguration>(Interfaces.OAuthConfiguration)
     .toConstantValue(this.oauthConfiguration!);
 parentContainer.bind(CompanyService)
     .toSelf().inTransientScope();
@@ -199,7 +199,7 @@ public execute(request: Request, response: Response, next: NextFunction): void {
 
     const logEntry = this.loggerFactory.createLogEntry();
     const container = response.locals.container as Container;
-    container.bind<LogEntry>(BASETYPES.LogEntry).toConstantValue(logEntry);
+    container.bind<LogEntry>(Interfaces.LogEntry).toConstantValue(logEntry);
 
     logEntry.start(request, this.routeLogInfoHandler);
 
@@ -225,7 +225,7 @@ export class CompanyRepository {
 
     public constructor(
         @inject(JsonFileReader) jsonReader: JsonFileReader,
-        @inject(BASETYPES.LogEntry) logEntry: LogEntry) {
+        @inject(Interfaces.LogEntry) logEntry: LogEntry) {
 
         this.jsonReader = jsonReader;
         this.logEntry = logEntry;
@@ -284,7 +284,7 @@ export class UnhandledExceptionHandler {
     public onException(exception: any, request: Request, response: Response, next: NextFunction): void {
 
         const container = response.locals.container as Container;
-        const logEntry = container.get<LogEntryImpl>(BASETYPES.LogEntry);
+        const logEntry = container.get<LogEntryImpl>(Interfaces.LogEntry);
         const error = ErrorUtils.fromException(exception);
 
         let clientError: ClientError;
