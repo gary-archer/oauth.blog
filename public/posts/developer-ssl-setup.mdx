@@ -8,41 +8,9 @@ Later in this blog I create a <a href="cloud-domain-setup.mdx">Cloud Domain Setu
 
 ![managed certificates](../images/110/managed-certificates.jpg?v=20241231)
 
-In real deployments, an API gateway provides internet SSL certificates, to enable HTTPS addressability on port 443. APIs run behind the API gateway on a low privilege port, above 1024. Meanwhile, a content delivery network provides SSL certificates for SPAs.
+In real deployments, an API gateway provides internet SSL certificates, to enable HTTPS addressability on port 443. APIs run behind the API gateway on a low privilege port, above 1024. A content delivery network may provide SSL certificates for SPAs.
 
-### Real World OAuth Development URLs
-
-When using OAuth, I like to use internet-like URLs for local development. I run the SPA in the browser using port 443. I would prefer to also use port 443 for APIs, but that is not easily supported, so I use port 446 instead.
-
-| Component | URL |
-| --------- | --- |
-| Web Static Content Host | https://www.authsamples-dev.com |
-| API | https://www.authsamples-dev.com:446 |
-
-My rationale for low privilege ports is to run with production-grade security during development. Once you secure mock internet URLs on a development computer, real internet URLs use identical security.
-
-In some local setups, my SPAs call API components via a local API gateway. I use port 444 for a local API gateway, to be as close as possible to the deployed port of 443. On Windows, the Server Message Block (SMB) service uses port 445, so I avoid that for API ports.
-
-### Local SSL Admin Operations
-
-To enable the use of local SSL with custom domain names, edit the *hosts* file, and configure DNS names for development:
-
-```markdown
-127.0.0.1 www.authsamples-dev.com api.authsamples-dev.com
-```
-
-To enable the use of low-privilege ports, grant the SPA or API technology stack permissions to use high-privilege ports:
-
-```bash
-sudo setcap 'cap_net_bind_service=+ep' $(which node)
-```
-
-To enable HTTPS URLs, I use the *OpenSSL* tool to create SSL certificates and keys for the *authsamples-dev.com* domain and its subdomains. To do so, I use the following steps:
-
-- Create a root certificate authority for development.
-- Create SSL server certificates issued by the root CA, with real-world domain names.
-
-You then need to <a href="developer-ssl-setup.mdx#configure-operating-system-trust">Trust the Root CA</a>. After these one-off admin operations, you can run on ports 443 and 446 for all future development, with normal user rights.
+On a development computer I use URLs that align with production systems. The <a href='oauth-infrastructure-setup.mdx'>OAuth Domain Setup</a> post explains how to enable subdomains for local development. Instead of using real DNS domains and certificate providers, you use development equivalents.
 
 ### Creating SSL Certificates and Keys
 
@@ -125,32 +93,32 @@ You can use an [Online Certificate Decoder](https://certlogik.com/decoder/) and 
 
 ### Loading SSL Certificates
 
-This blog's code samples include bash scripts that you can run to create OpenSSL certificates for local development. When SPAs or APIs start, they load the password-protected P12 file, then listen on HTTPS.
+This blog's code samples include bash scripts that you can run to create OpenSSL certificates for local development. I use the Node.js Express HTTP server to serve web static content with code similar to the following.
 
 ```typescript
-public async startListening(): Promise<void> {
+const pfxData = await fs.readFile('../certs/authsamples-dev.ssl.p12');
+const httpsOptions = {
+    pfx: pfxData,
+    passphrase: 'Password1',
+};
 
-    const port = this.configuration.api.port;
-    if (this.configuration.api.sslCertificateFileName && this.configuration.api.sslCertificatePassword) {
+const server = https.createServer(httpsOptions, app);
 
-        const pfxFile = await fs.readFile(this.configuration.api.sslCertificateFileName);
-        const sslOptions = {
-            pfx: pfxFile,
-            passphrase: this.configuration.api.sslCertificatePassword,
-        };
+const port = 443;
+server.listen(port, () => {
+    console.log(`Web host is listening on HTTPS port ${port} ...`);
+});
+```
 
-        const httpsServer = https.createServer(sslOptions, this.expressApp);
-        httpsServer.listen(port, () => {
-            console.log(`API is listening on HTTPS port ${port}`);
-        });
+For APIs, I instead provide HTTPS certificates using the API gateway, and by providing certificates and key files as environment variables:
 
-    } else {
-
-        this.expressApp.listen(port, () => {
-            console.log(`API is listening on HTTP port ${port}`);
-        });
-    }
-}
+```yaml
+ssls:
+  - id: wildcard-cert
+    cert: $env://SERVER_CERT
+    key: $env://SERVER_KEY
+    snis:
+      - "*.authsamples-dev.com"
 ```
 
 Browser tools may enable you to verify the details of the client to server connection. For example, the Google Chrome browser enables you to view SSL strength from *More Tools / Developer Tools / Security*, where you can verify that the connection uses TLS 1.3.

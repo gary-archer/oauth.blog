@@ -81,19 +81,14 @@ First, edit the API configuration for this blog's <a href='basicspa-execution.md
 ```json
 {
     "api": {
-        "port": 446,
-        "sslCertificateFileName": "../certs/authsamples-dev.ssl.p12",
-        "sslCertificatePassword": "Password1",
-        "trustedOrigins": [
-            "https://www.authsamples-dev.com"
-        ],
+        "port": 8000,
         "useProxy": true,
         "proxyUrl": "http://127.0.0.1:8888"
     },
     "oauth": {
         "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
         "issuer":       "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-        "audience":     "",
+        "audience":     "https://api.authsamples.com",
         "algorithm":    "RS256"
     }
 }
@@ -308,14 +303,14 @@ To use curl to connect to an HTTPS URL I use commands of this form to capture tr
 
 ```bash
 export https_proxy=http://127.0.0.1:8888
-curl -H "Authorization Bearer xxx" https://api.authsamples-dev.com:446/companies
+curl -H "Authorization Bearer xxx" https://api.authsamples-dev.com:444/investments/companies
 ```
 
 To use OpenSSL to connect to an HTTPS URL I use commands of this form to capture traffic in an HTTP proxy:
 
 ```bash
 export https_proxy=http://127.0.0.1:8888
-openssl s_client -connect api.authsamples-dev.com:446
+openssl s_client -connect api.authsamples-dev.com:444
 ```
 
 ### Proxy Settings for iOS and Android

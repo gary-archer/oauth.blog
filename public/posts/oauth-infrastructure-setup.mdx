@@ -1,35 +1,85 @@
-# OAuth Infrastructure Setup
+# OAuth Domain Setup
 
-The previous post explained <a href='jwt-access-token-validation.mdx'>JWT Access Token Validation</a> for developers. Next, I show how to get started with your OAuth infrastructure, including the main security component, the authorization server.
+The previous post explained <a href='jwt-access-token-validation.mdx'>JWT Access Token Validation</a> for developers. Next, I explain how to manage URLs for APIs and clients, then get started with an OAuth authorization server. For best overall reliability, I recommend a URL design for local computers that aligns with deployed environments.
 
-### Step 1: Define Base URLs
+### Step 1: Design Domain-Based URLs
 
-When working with OAuth, I recommend designing URLs for a development computer, so that you operate similarly to deployed environments. I use the following base URLs for this blog's code samples on a development computer:
+When planning OAuth deployments, first design URLs, domains and subdomains for a development computer. I use the following local base URLs for this blog's code samples. For your own URLs, invent your own branded domains and subdomains.
 
 | Development Base URL | Description |
 | -------------------- | ----------- |
-| *https://www.authsamples-dev.com* | A base URL for web applications |
-| *https://api.authsamples-dev.com:446* | A base URL for APIs |
-| *https://login.authsamples.com* | The authorization server |
+| *https://www.authsamples-dev.com* | The base URL for single page applications uses port 443 |
+| *https://api.authsamples-dev.com:444* | The base URL for APIs uses a secondary port of 444. |
+| *https://login.authsamples.com* | The base URL for the authorization server uses port 443. |
 
-When I created this blog I purchased a <a href='cloud-domain-setup.mdx'>cloud domain</a> called *authsamples.com* and configured a number of subdomains. When you run this blog's code samples, you use a mix of components, some of which run on your local computer and some of which run in the cloud.
+When I created this blog I purchased a <a href='cloud-domain-setup.mdx'>Cloud Domain</a> named *authsamples.com* and configured a number of subdomains. When you run this blog's code samples, you use a mix of components, some of which run on your local computer and some of which run in the cloud. Components that run locally use fictional domains that are aliases to your local loopback address of *http://127.0.0.1*.
 
-Components that run locally use the fictional domain *authsamples-dev.com*. This is an alias to your local loopback address of *http://127.0.0.1*. You configure subdomain aliases in your local computer's *hosts file*, at one of these locations:
+Web and API developers commonly use the entire *path space* for their component during development. When deployed, however, web and API components can be given a particular path, to enable multiple apps to run on the same subdomain. That enables modular code bases where multiple applications feel like a single application to clients and users.
+
+### Step 2: Configure Local DNS and SSL Trust
+
+To enable domain-based URLs, act as an administrator and locate your local computer's *hosts file*, at one of the following locations:
 
 | Operating System | Path |
 | ---------------- | ---- |
 | Windows | c:\system32\drivers\etc\hosts |
 | macOS / Linux | /etc/hosts |
 
-For the first code sample, you configure the following subdomains.
+To enable local DNS, map the subdomains that you need to resolve to the local loopback IP address:
 
 ```markdown
 127.0.0.1 www.authsamples-dev.com api.authsamples-dev.com
 ```
 
-### Step 2: Choose an Initial Authorization Server
+For SPAs, I use a development web server that loads SSL certificates and listens directly on port 443 at *https://www.authsamples-dev.com*. You may need to grant the web host's technology stack the permissions to use high-privilege ports below 1024:
 
-By default, this blog's code samples use my low cost AWS Cognito authorization server at *https://login.authsamples.com*. Anyone can run frontend code samples that point to it, then sign in and run an OAuth application lifecycle.
+```bash
+sudo setcap 'cap_net_bind_service=+ep' $(which node)
+```
+
+Next, you need to create SSL certificates for a development computer and ensure that applications trust the root certificate authority. For details on how to enable that, see the <a href='developer-ssl-setup.mdx'>SSL Trust Configuration</a> blog post.
+
+### Step 3: Use an API Gateway
+
+This blog's APIs use a low privilege port and run at *http://localhost:8000*. An API gateway provides the external API base URL of *https://api.authsamples-dev.com:444*. The API subdomain enables clients to call APIs with real-world URLs. This setup helps to ensure that the API is ready to deploy after development. I run the free [Apache APISIX](https://apisix.apache.org/docs/apisix/getting-started/README/) gateway in Docker, with the following configuration. 
+
+```yaml
+ssls:
+  - id: wildcard-cert
+    cert: $env://SERVER_CERT
+    key: $env://SERVER_KEY
+    snis:
+      - "*.authsamples-dev.com"
+routes:
+  - id: api-route
+    hosts:
+      - api.authsamples-dev.com
+    uri: /investments/*
+    upstream:
+      type: roundrobin
+      nodes:
+        host.docker.internal:8000: 1
+    plugins:
+      proxy-rewrite:
+        regex_uri:
+          - "^/investments/(.*)"
+          - "/$1"
+      cors:
+        allow_origins: "https://www.authsamples-dev.com"
+        allow_methods: "*"
+        allow_headers: "*"
+        max_age: 86400
+
+#END
+```
+
+This API route assigns the API a path prefix of */investments/** within the API hostname of *api-authsamples-dev.com*. Incoming requests are matched by hostname and path. The gateway then forwards request to the API on the local computer. During forwarding, Docker uses the hostname *host.docker.internal* to route to *127.0.0.1* on the local computer, and a *proxy-rewrite* API gateway plugin removes the path prefix.
+
+The API gateway also provides another important role. It implements client-specific behaviors like CORS for SPA clients, so that the API code does not need to deal with client-specific concerns. Instead, in an OAuth architecture, the API code should be the same for all types of API clients, such as the web. desktop and mobile clients that this blog provides.
+
+### Step 4: Choose an Initial Authorization Server
+
+Once you have resolved addressability for your APIs and clients, you need need to learn how to run an authorization server, to provide the final OAuth URL. This blog's code samples use my low cost AWS Cognito authorization server at *https://login.authsamples.com*. Anyone can run frontend code samples that point to it, then sign in and run an OAuth application lifecycle.
 
 ![authorization server domain](../images/80/domain.jpg)
 
@@ -42,13 +92,13 @@ A key point when starting with OAuth is to point your apps to HTTPS endpoints de
 
 Either provides a convenient option when getting started with OAuth. This blog shows how to integrate user-facing apps and APIs, using portable code. Your applications are then compliant with any standards-based authorization server.
 
-### Step 3: Create the User Accounts Schema
+### Step 5: Create the User Accounts Schema
 
 You configure the authorization server to store user accounts that contain <a href='user-data.mdx'>user identity core attributes</a>. The authorization server can include user attributes as claims in access tokens issued to clients. Clients then call APIs, which authorize requests using access token claims. For this blog I created account records with custom user attributes of *manager_id* and *role*.
 
 ![custom claims](../images/80/custom-claims.jpg)
 
-### Step 4: Create Test User Accounts
+### Step 6: Create Test User Accounts
 
 In the authorization server I acted as an administrator to create two initial user accounts for testing and populated their user fields. Any reader of this blog can sign into my code samples with these user accounts.
 
@@ -59,7 +109,7 @@ The test logins for this blog use the following usernames and are intended to en
 - *guestuser@example.com*
 - *guestadmin@example.com*
 
-### Step 5: Configure the Login User Experience
+### Step 7: Configure the Login User Experience
 
 An authorization server should enable many possible ways for users to authenticate. For this blog I only enable basic logins, where an email and password are entered for the above test user accounts.
 
@@ -67,7 +117,7 @@ An authorization server should enable many possible ways for users to authentica
 
 This blog's frontend code samples all perform an authorization code flow and therefore support many other ways to authenticate users. To update to a different method, you would reconfigure your authorization server. No application code would need to change.
 
-### Step 6: Locate Open ID Connect Metadata
+### Step 8: Locate Open ID Connect Metadata
 
 Authorization servers have a base URL and usually publish OpenID Connect metadata at a subpath of *.well-known/openid-configuration*. This *discovery endpoint* provides the locations of particular endpoints that applications use. For example, clients connect to the *authorization endpoint* to initiate user authentication and to the *token endpoint* to get access tokens.
 
@@ -75,8 +125,22 @@ Authorization servers have a base URL and usually publish OpenID Connect metadat
 
 ```json
 {
+  "acr_values_supported": [
+    "urn:cognito:loa:1",
+    "urn:cognito:loa:2",
+    "urn:cognito:loa:3",
+    "urn:cognito:loa:4"
+  ],
   "authorization_endpoint": "https://login.authsamples.com/oauth2/authorize",
+  "code_challenge_methods_supported": [
+    "S256"
+  ],
   "end_session_endpoint": "https://login.authsamples.com/logout",
+  "grant_types_supported": [
+    "authorization_code",
+    "refresh_token",
+    "client_credentials"
+  ],
   "id_token_signing_alg_values_supported": [
     "RS256"
   ],
@@ -99,19 +163,20 @@ Authorization servers have a base URL and usually publish OpenID Connect metadat
   "token_endpoint": "https://login.authsamples.com/oauth2/token",
   "token_endpoint_auth_methods_supported": [
     "client_secret_basic",
-    "client_secret_post"
+    "client_secret_post",
+    "none"
   ],
   "userinfo_endpoint": "https://login.authsamples.com/oauth2/userInfo"
 }
 ```
 
-### Step 7: Register OAuth Clients
+### Step 9: Register OAuth Clients
 
 Frontend apps are registered as OAuth clients using an administration user interface, where you configure fields like the *Client ID* and *Redirect URI*.
 
 ![oauth client](../images/80/oauth-client.jpg?v=20261223)
 
-### Step 8: Configure Token Lifetimes
+### Step 10: Configure Token Lifetimes
 
 The configuration of OAuth clients includes token lifetimes. This blog's code samples use the following example values:
 
@@ -121,7 +186,7 @@ The configuration of OAuth clients includes token lifetimes. This blog's code sa
 
 ![token lifetimes](../images/80/token-lifetimes.jpg?v=20251230)
 
-### Step 9: Configure Applications
+### Step 11: Configure Applications
 
 You configure applications with OAuth settings, whose values you provide as input to security libraries. In application code I store these in one or more *Configuration* objects. In this blog I use JSON configuration files to populate configuration objects in a natural way. If you prefer you can use alternative deployments for configuration, such as environment variables.
 
@@ -164,7 +229,7 @@ The OAuth configuration for an API focuses on how it downloads token signing pub
 }
 ```
 
-### Step 10: Build Portable Apps that use OAuth Standards
+### Step 12: Build Portable Apps that use OAuth Standards
 
 A key objective should be to use security libraries so that you integrate OAuth in the following areas in a standards-based and portable manner. In this blog I never use vendor-specific libraries from a particular authorization server provider:
 
@@ -173,7 +238,7 @@ A key objective should be to use security libraries so that you integrate OAuth 
 | Clients | Standards-based code flow, to authenticate users and get an access token to enable API access. |
 | APIs | Standards-based access token validation, to authenticate requests and get values for authorization. |
 
-### Step 11: Clarify Requirements
+### Step 13: Clarify Requirements
 
 During the journey of integrating OAuth into apps, you will form a better idea of what you need from the authorization server. Before committing to an implementation, ensure there are no blocking issues in your end-to-end flows, in areas such as values you can store against user accounts, values you can issue to access tokens, or the login user experience.
 
