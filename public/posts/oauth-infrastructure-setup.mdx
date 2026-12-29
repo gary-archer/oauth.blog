@@ -75,7 +75,7 @@ routes:
 
 This API route assigns the API a path prefix of */investments/** within the API hostname of *api-authsamples-dev.com*. Incoming requests are matched by hostname and path. The gateway then forwards request to the API on the local computer. During forwarding, Docker uses the hostname *host.docker.internal* to route to *127.0.0.1* on the local computer, and a *proxy-rewrite* API gateway plugin removes the path prefix.
 
-The API gateway also provides another important role. It implements client-specific behaviors like CORS for SPA clients, so that the API code does not need to deal with client-specific concerns. Instead, in an OAuth architecture, the API code should be the same for all types of API clients, such as the web. desktop and mobile clients that this blog provides.
+The API gateway also provides another important role. It implements client-specific behaviors like CORS for SPA clients, so that the API code does not need to deal with client-specific concerns. Instead, in an OAuth architecture, the API code should be the same for all types of API clients, such as the web, desktop and mobile clients that this blog provides.
 
 ### Step 4: Choose an Initial Authorization Server
 
