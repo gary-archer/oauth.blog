@@ -7,7 +7,7 @@ Previously I summarised the behaviour of the initial <a href='basicspa-overview.
 I use [Visual Studio Code](https://code.visualstudio.com/) as a mainstream editor for developing web frontends and APIs using JavaScript-based code. To store configuration settings, the SPA uses an *spa.config.json* file and the API uses an *api.config.json* file:
 
 <div className='smallimage'>
-    <img src='../images/30/code-layout.jpg?v=20260620' alt='Code layout' />
+    <img src='../images/30/code-layout.jpg?v=20261223' alt='Code layout' />
 </div>
 
 The project demonstrates a code separation to aim for. The API serves sensitive data to the frontend. The web application is entirely frontend-focused. Web developers no longer need to implement the type of backend logic that older website solutions required.
@@ -21,12 +21,13 @@ Both the SPA and API use configuration files that highlight important OAuth sett
 ```json
 {
     "app": {
-        "apiBaseUrl": "https://api.authsamples-dev.com:446"
+        "apiBaseUrl": "https://api.authsamples-dev.com:444/investments"
     },
     "oauth": {
         "authority":   "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "clientId":    "hje94a2jj3lgkobkh57ikenhh",
         "redirectUri": "https://www.authsamples-dev.com/callback",
+        "resource":    "https://api.authsamples.com",
         "scope":       "openid profile"
     }
 }
@@ -37,25 +38,24 @@ The API acts as an *OAuth Resource Server* and uses the following configuration 
 ```json
 {
     "api": {
-        "port": 446,
-        "sslCertificateFileName": "../certs/authsamples-dev.ssl.p12",
-        "sslCertificatePassword": "Password1",
-        "trustedOrigins": [
-            "https://www.authsamples-dev.com"
-        ],
+        "port": 8000,
         "useProxy": false,
         "proxyUrl": "http://127.0.0.1:8888"
     },
     "oauth": {
         "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
         "issuer":       "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-        "audience":     "",
+        "audience":     "https://api.authsamples.com",
         "algorithm":    "RS256"
     }
 }
 ```
 
-### Step 3: Authorization Server Setup
+### Step 3: API Gateway Setup
+
+Although the SPA could call the API directly at *http://localhost:8000*, I prefer to test integrations with real-world URLs before deploying to real environments. Therefore, an API gateway provides the SSL certificate and external hostname for the API that the SPA calls. The <a href='oauth-infrastructure-setup.mdx'>OAuth Domain Setup</a> blog post explains the gateway configuration.
+
+### Step 4: Authorization Server Setup
 
 Both the SPA and API use endpoints from my personal AWS Cognito account, which is a low cost cloud solution. Jump ahead to the following posts for further details:
 
@@ -72,14 +72,14 @@ The registered OAuth settings for the SPA include a *Client ID* and *Redirect UR
 
 This blog's code samples are standards-based, so you can change configurations to point to your own authorization server. Similarly, you can adapt the setup to use your preferred URLs for the SPA and API.
 
-### Step 4: User Setup
+### Step 5: User Setup
 
 This blog uses the following main Cognito test account for SPA logins. This is not a real user and no personal data is used by this blog's code samples:
 
 - User: *guestuser@example.com*
 - Password: *GuestPassword1*
 
-### Step 5: Run the SPA and API
+### Step 6: Run the SPA and API
 
 Next, run the start script, which does not require administrator privileges:
 
@@ -90,6 +90,8 @@ Next, run the start script, which does not require administrator privileges:
 The script triggers child scripts that run in other terminal windows, which requires slightly different commands depending on the host computer's platform:
 
 ```bash
+./gateway/start.sh
+
 if [ "$PLATFORM" == 'MACOS' ]; then
 
   open -a Terminal ./spa/start.sh
@@ -112,11 +114,11 @@ The first child terminal uses the Rolldown tool to build the SPA's TypeScript co
 
 ![Running SPA](../images/30/running-spa.jpg?v=20261205)
 
-The second child terminal runs the API. On a development workstation you have to use distinct port numbers for the SPA and API. I use port 446 for the API, but in a real deployment it would use port 443.
+The second child terminal runs the API, which runs on a low privilege port of 8000. The SPA calls the API via its external URL, which routes the request through the API gateway to the API:
 
-![Running API](../images/30/running-api.jpg?v=20251229)
+![Running API](../images/30/running-api.jpg?v=20261223)
 
-### Step 6: Sign In to the SPA
+### Step 7: Sign In to the SPA
 
 The *start.sh* script then invokes a browser at *https://www.authsamples-dev.com*. Initially, the SPA attempts to load its home view and call the API to get data. However, the SPA does not have an access token yet so it redirects the user to a login required view:
 
@@ -124,19 +126,19 @@ The *start.sh* script then invokes a browser at *https://www.authsamples-dev.com
 
 The SPA never issues abrupt login redirects and instead guides the user, who can initiate the login. This provides good usability and also prevents the potential for redirect loops if you ever use incorrect OAuth configuration settings for the SPA or API.
 
-### Step 7: Call APIs
+### Step 8: Call APIs
 
 Once user authentication completes, the SPA renders hard coded fictional data returned from the API. This data is secured using OAuth access tokens. 
 
 ![List view](../images/30/list-view.jpg?v=20261223)
 
-The first API call is to *https://api.authsamples-dev.com:446/companies*, and if you browse there directly you get a 401 response, since direct browsing to APIs does not send an OAuth access token:
+The first API call is to *https://api.authsamples-dev.com:444/investments/companies*, and if you browse there directly you get a 401 response, since direct browsing to APIs does not send an OAuth access token:
 
-![API browser access](../images/30/browse-to-api.jpg)
+![API browser access](../images/30/browse-to-api.jpg?v=20261223)
 
-To enable the SPA to successfully call APIs, this blog's early APIs implement [Cross Origin Request Sharing](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS), to grant the SPA's precise domain the cross-origin permissions to call the API.
+To enable the SPA to successfully call APIs, the API gateway implements [Cross Origin Request Sharing](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS), to grant only the SPA's domain the cross-origin permissions to call the API.
 
-### Step 8: Run Navigation Actions
+### Step 9: Run Navigation Actions
 
 You can click one of the *View Transactions* links to navigate to the SPA's second view. Alternatively, you can type the following format of URL into the browser's address bar:
 
@@ -150,7 +152,7 @@ Users can bookmark SPA locations. You can simulate this in a new browser tab or 
 
 ![Multi tab navigation](../images/30/multi-tab-navigation.jpg?v=20251229)
 
-### Step 9: Run a User Session
+### Step 10: Run a User Session
 
 The SPA's session management is incomplete in the initial code sample. Every time the user opens a new browser tab or the access token expires, the user has to sign in again. To simulate access token expiry for a browser tab, click *Expire Token* followed by *Reload Data*.
 
@@ -158,13 +160,13 @@ The initial SPA stores access tokens in session storage, so that page reloads do
 
 This usability problem is easily fixed by storing OAuth tokens in local storage, but that is considered less secure. The initial code sample therefore visualizes the types of usability and security concerns that are common when you implement OAuth SPA security.
 
-### Step 10: View Browser Traffic
+### Step 11: View Browser Traffic
 
 Developers need to understand OAuth messages, which are sent using an HTTP language, with input and output parameter names defined in OAuth specifications. An  authorization request begins the login process, and includes a number of query string parameters:
 
 ![HTTP debugging](../images/30/http-debugging.jpg?v=20261223)
 
-### Step 11: View Security Library Logs
+### Step 12: View Security Library Logs
 
 The SPA can report *oidc-client-ts* logs, to provide visualisation of its behaviours. Activate logs by adding a *#log=debug* query parameter to the browser's URL, then viewing the browser console. The following screenshot uses Google Chrome development tools. Note that I select the *Verbose* level to show debug messages and *Preserve Log* to maintain messages before and after login redirects.
 
