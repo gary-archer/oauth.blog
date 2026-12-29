@@ -54,7 +54,7 @@ routes:
   - id: api-route
     hosts:
       - api.authsamples-dev.com
-    uri: /investments/*
+    uri: "/investments*"
     upstream:
       type: roundrobin
       nodes:
@@ -62,7 +62,7 @@ routes:
     plugins:
       proxy-rewrite:
         regex_uri:
-          - "^/investments/(.*)"
+          - "^/investments/*(.*)"
           - "/$1"
       cors:
         allow_origins: "https://www.authsamples-dev.com"
