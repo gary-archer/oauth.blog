@@ -78,12 +78,37 @@ A normal JWT access tokens consists of three parts that represent the most commo
 The authorization server uses an asymmetric private key to sign JWT access tokens and the public key is made available to any party that needs to cryptographically verify JWT signatures. Here is an example AWS Cognito JWT access token from this blog's first code sample:
 
 ```markdown
-eyJraWQiOiIyV01TWGcwekEydVFlTjE0ZWlma0o5Nk5TTURpUmdtSXNGcE9yNHNJVWRvPSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiJhNmI0MDRiMS05OGFmLTQxYTItOGU3Zi1lNDA2MWRjMGJmODYiLCJpc3MiOiJodHRwczpcL1wvY29nbml0by1pZHAuZXUtd2VzdC0yLmFtYXpvbmF3cy5jb21cL2V1LXdlc3QtMl9xcUpnVmV1VG4iLCJ2ZXJzaW9uIjoyLCJjbGllbnRfaWQiOiI2dGcwcWdsZGRwdnFoNzRrM2piZjFtbWo2NCIsIm9yaWdpbl9qdGkiOiI0NDNmNGMzNS1iNmRiLTQzYzktODgzYS0wMThmOWM5NzMzOGMiLCJldmVudF9pZCI6ImMyMGViMGI1LWJhODQtNDMzNC04M2NhLWI3NWExMGQ1ZmY0NyIsInRva2VuX3VzZSI6ImFjY2VzcyIsInNjb3BlIjoib3BlbmlkIHByb2ZpbGUiLCJhdXRoX3RpbWUiOjE2MzQ5NzgwNDQsImV4cCI6MTYzNDk4MTY0NCwiaWF0IjoxNjM0OTc4MDQ0LCJqdGkiOiI3Zjk0YzJhNC0zNWE3LTQ2NGItODFkMC05MDQ4YmUzODBhODkiLCJ1c2VybmFtZSI6ImE2YjQwNGIxLTk4YWYtNDFhMi04ZTdmLWU0MDYxZGMwYmY4NiJ9.CM5j3AXOGNL77AjW1-QImb6uwR8JE6ZojWOfKI-nZJhkCsDlSmG2qMpq6Ntkm-Pve6zA9TkWbCWSA1MHKwgQPMXobz5UDQSJSGwiEIa4L9Q6eCGIEDs5153DkXRD4KLYu-SGLOgSurzRuc-EUINDA7zyErNDKGbaFf8qPV5QuMTCQGO-h1SkvLU85yc8Xp6Q8MYv9ydf1oWukjCJdDSzlUdjP6Vsb3V5xKaTBWFvHpwoo5cwyD51Pu8Lsu7p7B-vQAfzXjfgPjnc5EQY_fNYZoh9MaB6b3EnGgZz0oY9gCZHhlr_cRxgZlR_-J9KeUIYcW5Mna-J5GYFe6eRcEePxw
+eyJraWQiOiJRZERKZEYwRlZIOWJhbU03U29CaE1TaFVtaVA4dGNmdWh0TkltWXdSek9nPSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiIwNmUzYzUyNS0zM2QxLTQ3ZWMtOTdiZS0wM2Q4YWZmYzM3MjYiLCJhbXIiOlsicHdkIl0sImlzcyI6Imh0dHBzOi8vY29nbml0by1pZHAuZXUtd2VzdC0yLmFtYXpvbmF3cy5jb20vZXUtd2VzdC0yX0N1aExlcWlFOSIsInZlcnNpb24iOjIsImNsaWVudF9pZCI6ImhqZTk0YTJqajNsZ2tvYmtoNTdpa2VuaGgiLCJzaWQiOiJ0a25zcjdnZWsyY2l6cmtzbzg0bTdyZmQyM21uIiwib3JpZ2luX2p0aSI6IjRiZGE3Y2IwLTExYWYtNGYxNi1hZjEzLWQ3MTA2NDc4MDVlMCIsImF1ZCI6Imh0dHBzOi8vYXBpLmF1dGhzYW1wbGVzLmNvbSIsImFjciI6InVybjpjb2duaXRvOmxvYToxIiwidG9rZW5fdXNlIjoiYWNjZXNzIiwic2NvcGUiOiJvcGVuaWQgcHJvZmlsZSIsImF1dGhfdGltZSI6MTc5ODU0OTAxNywiZXhwIjoxNzk4NTQ5OTE3LCJpYXQiOjE3OTg1NDkwMTcsImp0aSI6IjZjMTMwNGM1LTE5ZGItNDVkNy1hYjNjLTc0N2Y4MGQ3ZTEwZSIsInVzZXJuYW1lIjoiMDZlM2M1MjUtMzNkMS00N2VjLTk3YmUtMDNkOGFmZmMzNzI2In0.eM4r8OieKJyZUrlW2XtsTtC1NJsBHXV-sxnjmLO0ebWuQ6AfpdSybQI5Xi6Z7HYDDTdCwteLBjUphAx4brENfTU7659-TsrqxOxE8VJhaGaURrc33WClDJqzq4BASJBFLqBgvbgdGChF5tUQFWmOji-eYzrmWm-5RJ4JGSY4F8F-QumCaF4d9KzpbcWawlP91bIjyxlNC4gd28wZ1XNMEIcJTUfo3kGsK47li-ewLFhFs8J4DOisYEfONy1CFD5BzKAKmBMNwyHn6ZTgVT0KmYGOQEj4G0xYTVOx2aTVcB3L-H95sPkaSIKa_BApWTpcHM2uLdlJSrO2M6TxGX3lWQ
 ```
 
 You can paste this into an [Online JWT Validator](https://jwt.io) to view the details, and note the *Key Identifier (kid)* field in the JWT header:
 
-![jwt access token](../images/70/jwt-access-token.jpg)
+```json
+{
+  "kid": "QdDJdF0FVH9bamM7SoBhMShUmiP8tcfuhtNImYwRzOg=",
+  "alg": "RS256"
+}
+{
+  "sub": "06e3c525-33d1-47ec-97be-03d8affc3726",
+  "amr": [
+    "pwd"
+  ],
+  "iss": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
+  "version": 2,
+  "client_id": "hje94a2jj3lgkobkh57ikenhh",
+  "sid": "tknsr7gek2cizrkso84m7rfd23mn",
+  "origin_jti": "4bda7cb0-11af-4f16-af13-d710647805e0",
+  "aud": "https://api.authsamples.com",
+  "acr": "urn:cognito:loa:1",
+  "token_use": "access",
+  "scope": "openid profile",
+  "auth_time": 1798549017,
+  "exp": 1798549917,
+  "iat": 1798549017,
+  "jti": "6c1304c5-19db-45d7-ab3c-747f80d7e10e",
+  "username": "06e3c525-33d1-47ec-97be-03d8affc3726"
+}
+```
 
 ### API Validation Steps
 
@@ -99,24 +124,19 @@ OAuth-secured APIs must validate JWT access tokens on every request. This is a f
 
 ### API OAuth Configuration
 
-The API expresses its settings in its configuration file. At the time of writing, AWS Cognito does not allow me to issue an audience claim that contains the API's identity, so I leave the value blank when using that authorization server.
+The API expresses its settings in its configuration file, to provide the JWT validation parameters that it allows.
 
 ```json
 {
     "api": {
-        "port": 446,
-        "sslCertificateFileName": "../certs/authsamples-dev.ssl.p12",
-        "sslCertificatePassword": "Password1",
-        "trustedOrigins": [
-            "https://www.authsamples-dev.com"
-        ],
+        "port": 8000,
         "useProxy": false,
         "proxyUrl": "http://127.0.0.1:8888"
     },
     "oauth": {
         "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
         "issuer": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-        "audience": "",
+        "audience": "https://api.authsamples.com",
         "algorithm": "RS256"
     }
 }
@@ -174,11 +194,9 @@ This endpoint returns multiple public keys in a JSON Web Key Set and each of the
 
 ### JWT Signature Verification
 
-You can use an online JWT validator to manually paste in an access token and the public JSON Web Key with which to validate its signature. If you paste in a value from the JWKS endpoint whose kid does not match that in the JWT header you get a verification failure:
+When you paste a JWT access token into an online JWT validator, the tool typically appends *./well-known/openid-configuration* to the access tokens's *iss* claim and fetches OpenID Connect metadata to get the *jwks_uri*, then calls that URL to get public keys. The tool can use the public key that matches the *kid* value from the JWT header to validate the JWT signature.
 
-![jwt-verification-failure](../images/70/jwt-verification-failure.jpg)
-
-If a malicious party issues a JWT access token with their own private key and sends it to your API, or tampers with a JWT and alters its contents, the API should reject the JWT using the same logic as the JWT utility website.
+If you edit the public key within the tool you get a signature verification failure. That behaviour matches a malicious party that issues a JWT access token with their own private key and sends it to your API, or tampers with a JWT and alters its contents. In such cases, your API must reject the JWT using the same logic as online JWT validators.
 
 ### JSON Web Key Set Caching
 

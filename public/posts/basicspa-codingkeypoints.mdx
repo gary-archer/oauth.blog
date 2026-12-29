@@ -85,12 +85,13 @@ The SPA configuration contains the following values, to enable the SPA to connec
 ```json
 {
     "app": {
-        "apiBaseUrl": "https://api.authsamples-dev.com:446"
+        "apiBaseUrl": "https://api.authsamples-dev.com:444/investments"
     },
     "oauth": {
         "authority":   "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "clientId":    "hje94a2jj3lgkobkh57ikenhh",
         "redirectUri": "https://www.authsamples-dev.com/callback",
+        "resource":    "https://api.authsamples.com",
         "scope":       "openid profile"
     }
 }
@@ -109,6 +110,7 @@ export class OAuthClient {
             authority: config.authority,
             client_id: config.clientId,
             redirect_uri: config.redirectUri,
+            resource: config.resource,
             scope: config.scope,
             response_type: 'code',
             userStore: new WebStorageStateStore({ store: sessionStorage }),
@@ -374,7 +376,7 @@ private renderData(data: CompanyTransactions): void {
 
 ### Navigation via Hash Change Events
 
-The SPA performs navigation after user actions by simply setting a URL hash value, such as *#company=2*. The application class subscribes to the *window.onhashchange* and asks the router to reload the main view. Navigation actions trigger additional API requests, and eventually the SPA's access token expires. To be reliable, the SPA must handle access token expiry events.
+The SPA performs navigation after user actions by simply setting a URL hash value, such as *#company=2*. The application class subscribes to the *hashchange* event and asks the router to reload the main view. Navigation actions trigger additional API requests, and eventually the SPA's access token expires. To be reliable, the SPA must handle access token expiry events.
 
 ### Reliable API Calls
 

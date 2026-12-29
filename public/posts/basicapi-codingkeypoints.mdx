@@ -17,7 +17,6 @@ The API only uses a handful of third-party libraries, declared in its *package.j
 ```json
 {
   "dependencies": {
-    "cors": "^2.8.5",
     "express": "^5.3.0",
     "jose": "^6.2.15",
     "on-headers": "^1.0.2",
@@ -58,12 +57,7 @@ The startup logic is in the *HttpServerConfiguration* class, whose main role is 
 ```typescript
 public async initializeApi(): Promise<void> {
 
-    const corsOptions = {
-        origin: this.configuration.api.trustedOrigins,
-        maxAge: 86400,
-    };
-    this.expressApp.use('/*_', cors(corsOptions) as any);
-    this.expressApp.use('/*_', this.apiController.onWriteHeaders);
+    this.express.set('etag', false);
 
     this.expressApp.use('/*_', this.catch(this.apiLogger.logRequest));
     this.expressApp.use('/*_', this.catch(this.apiController.authorizationHandler));
@@ -80,17 +74,12 @@ public async initializeApi(): Promise<void> {
 
 ### API Configuration
 
-The API uses a JSON configuration file in a similar manner to the SPA. The API configures SSL certificates and OAuth fields it needs for JWT access token validation:
+The API uses a JSON configuration file in a similar manner to the SPA. The API configures OAuth fields that it needs for JWT access token validation:
 
 ```json
 {
     "api": {
-        "port": 446,
-        "sslCertificateFileName": "../certs/authsamples-dev.ssl.p12",
-        "sslCertificatePassword": "Password1",
-        "trustedOrigins": [
-            "https://www.authsamples-dev.com"
-        ],
+        "port": 8000,
         "useProxy": false,
         "proxyUrl": "http://127.0.0.1:8888"
     },
@@ -105,35 +94,19 @@ The API uses a JSON configuration file in a similar manner to the SPA. The API c
 
 ### API Hosting
 
-In development mode, the API loads OpenSSL issued certificates and listens at *https://api.authsamples-dev.com:446*.
+The API uses the Express HTTP server to listen on a low privilege port of 8000:
 
 ```typescript
 public async startListening(): Promise<void> {
 
     const port = this.configuration.api.port;
-    if (this.configuration.api.sslCertificateFileName && this.configuration.api.sslCertificatePassword) {
-
-        const pfxFile = await fs.readFile(this.configuration.api.sslCertificateFileName);
-        const sslOptions = {
-            pfx: pfxFile,
-            passphrase: this.configuration.api.sslCertificatePassword,
-        };
-
-        const httpsServer = https.createServer(sslOptions, this.express);
-        httpsServer.listen(port, () => {
-            console.log(`API is listening on HTTPS port ${port}`);
-        });
-
-    } else {
-
-        this.express.listen(port, () => {
-            console.log(`API is listening on HTTP port ${port}`);
-        });
-    }
+    this.express.listen(port, () => {
+        console.log(`API is listening on HTTP port ${port}`);
+    });
 }
 ```
 
-In deployed mode the API would be hosted behind an API gateway that provides the domain-based URLs and SSL certificates. The API would usually listen on an HTTP internal URL that uses a low-privilege port above 1024.
+An API gateway provides the API's external URL of *https://api.authsamples-dev.com:444/investments* and also grants browsers CORS access, to enable the SPA's web origin to call the API's endpoints. The <a href='oauth-infrastructure-setup.mdx'>OAuth Domain Setup</a> blog post explains how the API gateway loads OpenSSL certificates, provides the external URL and routes to the API's internal URL. 
 
 ### Service Logic Classes
 
@@ -289,8 +262,6 @@ private unauthorizedError(companyId: number): ClientError {
         `Company ${companyId} was not found for this user`);
 }
 ```
-
-### Claims Based Authorization
 
 For the first code sample, the SPA does not implement any business authorization. Yet any real world API is likely to need to use both access token claims and values from business data in its authorization. I show how to manage this in the next code sample.
 
