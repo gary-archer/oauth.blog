@@ -18,8 +18,8 @@ The API only uses a handful of third-party libraries, declared in its *package.j
 {
   "dependencies": {
     "express": "^5.3.0",
-    "jose": "^6.2.15",
-    "undici": "^8.12.3",
+    "jose": "^6.3.1",
+    "undici": "^8.14.1",
     "winston": "^3.19.0"
   },
 }
@@ -86,7 +86,8 @@ The API uses a JSON configuration file in a similar manner to the SPA. The API c
         "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
         "issuer":       "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "audience":     "https://api.authsamples.com",
-        "algorithm":    "RS256"
+        "algorithm":    "RS256",
+        "scope":        "https://api.authsamples.com/investments",
     }
 }
 ```
@@ -168,12 +169,12 @@ There are two main responsibilities involved in authorization in an OAuth secure
 
 | Responsibility | Description |
 | -------------- | ----------- |
-| Authenticate Requests | Digitally verify received JWT access tokens and return a 401 response for invalid tokens. |
+| Authenticate Requests | Cryptographically verify JWT access tokens and reject invalid tokens. |
 | Perform Authorization | Trust claims from the payload of the JWT and use them for authorization. |
 
 ### Authenticating Requests
 
-The API uses an *AccessTokenValidator* class to do the work for the first of the above tasks. The security library implements OAuth token verification using the following code:
+The API uses an *AccessTokenValidator* class to do the work for the first of the above tasks. I use the following code, to check for the expected token signing algorithm, issuer and audience. My example API requires the same scope for all endpoints, so I also enforce the required scope when validating the access token.
 
 ```typescript
 public async execute(request: Request): Promise<ClaimsPrincipal> {
@@ -192,9 +193,13 @@ public async execute(request: Request): Promise<ClaimsPrincipal> {
         };
         const result = await jwtVerify(accessToken, this.jwksRetriever.remoteJWKSet, options);
 
-        const userId = this.getClaim(result.payload.sub, 'sub');
-        const scope = this.getClaim(result.payload['scope'], 'scope');
-        return new ClaimsPrincipal(userId, scope.split(' '));
+        const scopes = this.getClaim(result.payload.scope, 'scope').split(' ');
+        if (!scopes.includes(this.configuration.scope)) {
+            throw ErrorFactory.fromInsufficientScopeError();
+        }
+
+        const subject = this.getClaim(result.payload.sub, 'sub');
+        return new ClaimsPrincipal(subject);
 
     } catch (e: any) {
 
@@ -207,29 +212,23 @@ public async execute(request: Request): Promise<ClaimsPrincipal> {
 }
 ```
 
-The API must provide correct inputs to the library, so it is important for API developers to understand them. I explain the details in a separate <a href='jwt-access-token-validation.mdx'>Access Token Validation</a> post.
+The API must provide correct inputs to its JWT validation library, so it is important for API developers to understand them. I explain more about the details in the <a href='jwt-access-token-validation.mdx'>Access Token Validation</a> post.
 
 ### Claims Principal
 
-Once the JWT is digitally verified, the API trusts claims returned from the library and uses them in its business logic, to authorize access to resources. I encapsulate claim values in a *ClaimsPrincipal* object:
+After successful JWT validation, the API trusts claims returned from the library and can use them in its business logic, to authorize access to resources. I encapsulate claim values in a *ClaimsPrincipal* object. For the initial API, this object only contains the *subject*, a technical identifier for the user, so the *ClaimsPrincipal* isn't very useful yet.
 
 ```typescript
 export class ClaimsPrincipal {
 
-    private subject: string;
-    private scopes: string[];
+    private subject: string;;
 
-    public constructor(subject: string, scopes: string[]) {
+    public constructor(subject: string) {
         this.subject = subject;
-        this.scopes = scopes;
     }
 
     public getSubject(): string {
         return this.subject;
-    }
-
-    public getScopes(): string[] {
-        return this.scopes;
     }
 }
 ```
@@ -262,7 +261,7 @@ private unauthorizedError(companyId: number): ClientError {
 }
 ```
 
-For the first code sample, the SPA does not implement any business authorization. Yet any real world API is likely to need to use both access token claims and values from business data in its authorization. I show how to manage this in the next code sample.
+For the first code sample, the SPA does not yet have a useful *ClaimsPrincipal*, so does not yet implement any business authorization. The next code sample will do more work to enable flexible authorization, using both access token claims and secondary authorization data.
 
 ### API Logs
 
@@ -379,7 +378,7 @@ API logs include backend errors, like network errors calling OAuth endpoints, al
 
 ```
 
-### Supportability
+### API Supportability
 
 Future posts drill much deeper into <a href='effective-api-logging.mdx'>logging</a> and <a href='error-handling-and-supportability.mdx'>error handling</a>. These are high value areas for backend systems, and you improve people productivity when you implement them in a solid end-to-end manner.
 

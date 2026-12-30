@@ -78,7 +78,7 @@ A normal JWT access tokens consists of three parts that represent the most commo
 The authorization server uses an asymmetric private key to sign JWT access tokens and the public key is made available to any party that needs to cryptographically verify JWT signatures. Here is an example AWS Cognito JWT access token from this blog's first code sample:
 
 ```markdown
-eyJraWQiOiJRZERKZEYwRlZIOWJhbU03U29CaE1TaFVtaVA4dGNmdWh0TkltWXdSek9nPSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiIwNmUzYzUyNS0zM2QxLTQ3ZWMtOTdiZS0wM2Q4YWZmYzM3MjYiLCJhbXIiOlsicHdkIl0sImlzcyI6Imh0dHBzOi8vY29nbml0by1pZHAuZXUtd2VzdC0yLmFtYXpvbmF3cy5jb20vZXUtd2VzdC0yX0N1aExlcWlFOSIsInZlcnNpb24iOjIsImNsaWVudF9pZCI6ImhqZTk0YTJqajNsZ2tvYmtoNTdpa2VuaGgiLCJzaWQiOiJ0a25zcjdnZWsyY2l6cmtzbzg0bTdyZmQyM21uIiwib3JpZ2luX2p0aSI6IjRiZGE3Y2IwLTExYWYtNGYxNi1hZjEzLWQ3MTA2NDc4MDVlMCIsImF1ZCI6Imh0dHBzOi8vYXBpLmF1dGhzYW1wbGVzLmNvbSIsImFjciI6InVybjpjb2duaXRvOmxvYToxIiwidG9rZW5fdXNlIjoiYWNjZXNzIiwic2NvcGUiOiJvcGVuaWQgcHJvZmlsZSIsImF1dGhfdGltZSI6MTc5ODU0OTAxNywiZXhwIjoxNzk4NTQ5OTE3LCJpYXQiOjE3OTg1NDkwMTcsImp0aSI6IjZjMTMwNGM1LTE5ZGItNDVkNy1hYjNjLTc0N2Y4MGQ3ZTEwZSIsInVzZXJuYW1lIjoiMDZlM2M1MjUtMzNkMS00N2VjLTk3YmUtMDNkOGFmZmMzNzI2In0.eM4r8OieKJyZUrlW2XtsTtC1NJsBHXV-sxnjmLO0ebWuQ6AfpdSybQI5Xi6Z7HYDDTdCwteLBjUphAx4brENfTU7659-TsrqxOxE8VJhaGaURrc33WClDJqzq4BASJBFLqBgvbgdGChF5tUQFWmOji-eYzrmWm-5RJ4JGSY4F8F-QumCaF4d9KzpbcWawlP91bIjyxlNC4gd28wZ1XNMEIcJTUfo3kGsK47li-ewLFhFs8J4DOisYEfONy1CFD5BzKAKmBMNwyHn6ZTgVT0KmYGOQEj4G0xYTVOx2aTVcB3L-H95sPkaSIKa_BApWTpcHM2uLdlJSrO2M6TxGX3lWQ
+eyJraWQiOiJRZERKZEYwRlZIOWJhbU03U29CaE1TaFVtaVA4dGNmdWh0TkltWXdSek9nPSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiIwNmUzYzUyNS0zM2QxLTQ3ZWMtOTdiZS0wM2Q4YWZmYzM3MjYiLCJyb2xlIjoidXNlciIsImFtciI6WyJwd2QiXSwiaXNzIjoiaHR0cHM6Ly9jb2duaXRvLWlkcC5ldS13ZXN0LTIuYW1hem9uYXdzLmNvbS9ldS13ZXN0LTJfQ3VoTGVxaUU5IiwidmVyc2lvbiI6MiwiY2xpZW50X2lkIjoiaGplOTRhMmpqM2xna29ia2g1N2lrZW5oaCIsInNpZCI6InRrbmIwM2RyZmNiNmxxM3QwdDBhMHhqajV6NTYiLCJvcmlnaW5fanRpIjoiMWUwZjNhOTAtNzlkMi00NGI5LTllYTgtODY0YmVjMjA2NmU2IiwiYXVkIjoiaHR0cHM6Ly9hcGkuYXV0aHNhbXBsZXMuY29tIiwiYWNyIjoidXJuOmNvZ25pdG86bG9hOjEiLCJldmVudF9pZCI6IjEzOTAwMWFiLWRjNjAtNGQ3MC04Y2U3LWY0YjA2ZDA1OGQxYSIsIm1hbmFnZXJfaWQiOiIxMDM0NSIsInRva2VuX3VzZSI6ImFjY2VzcyIsInNjb3BlIjoib3BlbmlkIHByb2ZpbGUgaHR0cHM6Ly9hcGkuYXV0aHNhbXBsZXMuY29tL2ludmVzdG1lbnRzIiwiYXV0aF90aW1lIjoxNzk4NjMyMTEzLCJleHAiOjE3OTg2MzMwMTMsImlhdCI6MTc5ODYzMjExNCwianRpIjoiN2QwY2UxYzEtMmRhZS00MzNmLWE3NzMtYzEwMTIwN2I3ZGEyIiwidXNlcm5hbWUiOiIwNmUzYzUyNS0zM2QxLTQ3ZWMtOTdiZS0wM2Q4YWZmYzM3MjYifQ.rK8tfJRqSgS7TAmY9yVUxaoET53xBm8CFDp2jiygO2jt7917mNXi6ly1Piwk1iFYRiO1-4rNpopFggMEQ_QNj2t9tYvCjdyDvkfJV8VIZdShf14XwqXrVmhDM0FBGjAwqxEUfwUDvTRk8A_MSIDXw83u6nKrUh3-mlN54KQc1-3MAbkhBieeZtIrvsxYe0C2Ahgy9xZd9axARV0aKMm4hOYwXYr9RNf35IH7KIXMrpYV-1bibz_kHH2wCedspudIC3US1xTxkUtVG9fV9E_VGXdf983YIjXRy0zMTXjRNX4kgtF3GJPcKyx7V1MHMGmSUfgWVNNUtueyb4-LCL-xCQ
 ```
 
 You can paste this into an [Online JWT Validator](https://jwt.io) to view the details, and note the *Key Identifier (kid)* field in the JWT header:
@@ -90,27 +90,30 @@ You can paste this into an [Online JWT Validator](https://jwt.io) to view the de
 }
 {
   "sub": "06e3c525-33d1-47ec-97be-03d8affc3726",
+  "role": "user",
   "amr": [
     "pwd"
   ],
   "iss": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
   "version": 2,
   "client_id": "hje94a2jj3lgkobkh57ikenhh",
-  "sid": "tknsr7gek2cizrkso84m7rfd23mn",
-  "origin_jti": "4bda7cb0-11af-4f16-af13-d710647805e0",
+  "sid": "tknb03drfcb6lq3t0t0a0xjj5z56",
+  "origin_jti": "1e0f3a90-79d2-44b9-9ea8-864bec2066e6",
   "aud": "https://api.authsamples.com",
   "acr": "urn:cognito:loa:1",
+  "event_id": "139001ab-dc60-4d70-8ce7-f4b06d058d1a",
+  "manager_id": "10345",
   "token_use": "access",
-  "scope": "openid profile",
-  "auth_time": 1798549017,
-  "exp": 1798549917,
-  "iat": 1798549017,
-  "jti": "6c1304c5-19db-45d7-ab3c-747f80d7e10e",
+  "scope": "openid profile https://api.authsamples.com/investments",
+  "auth_time": 1798632113,
+  "exp": 1798633013,
+  "iat": 1798632114,
+  "jti": "7d0ce1c1-2dae-433f-a773-c101207b7da2",
   "username": "06e3c525-33d1-47ec-97be-03d8affc3726"
 }
 ```
 
-### API Validation Steps
+### JWT Access Token Validation Steps
 
 OAuth-secured APIs must validate JWT access tokens on every request. This is a fast and scalable operation. The API must provide correct inputs to the security library to validate the JWT correctly:
 
@@ -137,12 +140,13 @@ The API expresses its settings in its configuration file, to provide the JWT val
         "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
         "issuer": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "audience": "https://api.authsamples.com",
-        "algorithm": "RS256"
+        "algorithm": "RS256",
+        "scope": "https://api.authsamples.com/investments",
     }
 }
 ```
 
-### Failed Token Validation
+### Invalid Access Tokens
 
 When any token validation checks fail, the API should return an error response with a 401 HTTP status code. APIs should return the traditional *www-authenticate* response header to ensure interoperability:
 
@@ -160,6 +164,23 @@ This blog's APIs return JSON error objects with *code* and *message* fields, so 
 ```
 
 In production systems, this type of error occurs frequently, since clients use short-lived access tokens. When a client receives a response with a 401 status code it attempts a token refresh operation. On success, the client retries its API request.
+
+### Scope Validation Failures
+
+After access token validation, the API must also enforce required scopes. This blog's API's use the same scope for all endpoints and make scope checks directly after JWT validation. If an access token does not have the required scope, the API returns a 403 HTTP status code.
+
+```markdown
+www-authenticate: Bearer error="insufficient_scope", error_description="The token does not contain sufficient scope for this API"
+```
+
+As for HTTP 401 errors, I also return this type of error with a JSON payload:
+
+```json
+{
+  "code": "insufficient_scope",
+  "message": "The token does not contain sufficient scope for this API"
+}
+```
 
 ### Token Signing Public Keys
 
@@ -217,7 +238,7 @@ After JWT access token validation completes, your API trusts claims in the JWT p
 
 ### Where Are We?
 
-I explained how developers can validate JWTs in APIs, with very little code. Next, let's switch back to some setup related topics, starting with getting up and running with your own authorization server.
+I explained how developers can validate JWTs in APIs, with very little code. Next, let's switch back to some setup related topics, starting with control over URLs on a development computer.
 
 ### Next
 

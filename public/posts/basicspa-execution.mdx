@@ -28,7 +28,7 @@ Both the SPA and API use configuration files that highlight important OAuth sett
         "clientId":    "hje94a2jj3lgkobkh57ikenhh",
         "redirectUri": "https://www.authsamples-dev.com/callback",
         "resource":    "https://api.authsamples.com",
-        "scope":       "openid profile"
+        "scope":       "openid profile https://api.authsamples.com/investments"
     }
 }
 ```
@@ -46,7 +46,8 @@ The API acts as an *OAuth Resource Server* and uses the following configuration 
         "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
         "issuer":       "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "audience":     "https://api.authsamples.com",
-        "algorithm":    "RS256"
+        "algorithm":    "RS256",
+        "scope":        "https://api.authsamples.com/investments"
     }
 }
 ```
@@ -68,7 +69,7 @@ You must register OAuth clients at the authorization server. For the SPA I creat
 
 The registered OAuth settings for the SPA include a *Client ID* and *Redirect URI*. The SPA uses matching values in its own configuration.
 
-![Client settings 2](../images/30/client-settings2.jpg?v=20260706)
+![Client settings 2](../images/30/client-settings2.jpg?v=20261223)
 
 This blog's code samples are standards-based, so you can change configurations to point to your own authorization server. Similarly, you can adapt the setup to use your preferred URLs for the SPA and API.
 
@@ -87,7 +88,7 @@ Next, run the start script, which does not require administrator privileges:
 ./start.sh
 ```
 
-The script triggers child scripts that run in other terminal windows, which requires slightly different commands depending on the host computer's platform:
+The start script first runs a local API gateway that provides the API's external URL. The start script then triggers child scripts that run in other terminal windows, using commands that depend on the host computer's platform:
 
 ```bash
 ./gateway/start.sh

@@ -12,15 +12,15 @@ This blog provides an <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> th
 | API | *https://api.authsamples-dev.com:446* |
 | Authorization Server | *https://login.authsamples.com* |
 
-### How to View OAuth Messages
+### Viewing OAuth Messages
 
-Most of the time I trace HTTPS messages using an HTTP development proxy rather than browser tools. This allows me to view traffic from both the SPA and API together. See the <a href='http-debugging-setup.mdx'>HTTP Proxy Setup</a> post if you are new to this type of tool:
+Most of the time I trace HTTPS messages using an HTTP development proxy rather than browser tools. This allows me to view traffic from both the SPA and API together. See the <a href='http-debugging-setup.mdx'>HTTP Proxy Setup</a> post if you are new to this type of tool.
 
 ### Step 1. SPA Downloads its Configuration
 
 The sample first downloads configuration settings from the server, to avoid hard coding these details in JavaScript. The configuration includes public OAuth settings sent in browser URLs, whose values are therefore safe to download to the browser.
 
-![Configuration Download](../images/40/config-download.jpg?v=20251230)
+![Configuration Download](../images/40/config-download.jpg?v=20261223)
 
 ### Step 2. SPA Initiates an Authorization Redirect
 
@@ -30,11 +30,11 @@ The SPA client needs to get an access token with which to call its APIs. The SPA
 
 The metadata response includes details about the authorization server capabilities and its OpenID Connect endpoints:
 
-![Metadata Download](../images/40/metadata-download.jpg?v=20260706)
+![Metadata Download](../images/40/metadata-download.jpg?v=20261223)
 
 The *oidc-client-ts* library then creates an authorization request URL containing OAuth and OpenID Connect parameters. Parameters include some randomly generated values, like the *state* parameter. The SPA sets its location to this URL, to cause a front channel browser redirect to Cognito's authorization endpoint.
 
-![Authorization Request](../images/40/authorization-request.jpg?v=20260706)
+![Authorization Request](../images/40/authorization-request.jpg?v=20261223)
 
 Authorization servers contain an OAuth client registration containing configuration settings, and only allow the request if the SPA uses the correct *Client ID* and *Redirect URI*. The client uses the following scope parameters to request permissions to issue to the access token once user authentication completes:
 
@@ -46,8 +46,6 @@ Authorization servers contain an OAuth client registration containing configurat
 ### Step 3. User Authenticates at the Authorization Server
 
 When the authorization server receives the request, it validates the request parameters and presents login forms. The user could authenticate in many possible ways to provide proof of their identity. In this blog I provide pre-created test users and use simple passwords to allow any reader of this blog to sign in:
-
-![User Authentication](../images/40/user-authentication.jpg?v=20240727)
 
 In some use cases, you can configure the authorization server to request user consent after user authentication completes. The user then grants third-party clients particular API permissions that clients request using the *scope* parameter. In this blog's examples, there are no third-party clients so I do not activate user consent. I represent APIs and clients built by the same organization, which owns the data.
 
@@ -67,7 +65,7 @@ There are a couple of issues with the way cookies are set:
 
 The authorization server returns an authorization response to the SPA, containing an *authorization code*. The SPA must reload to handle this login response and get tokens.
 
-![Authorization Response](../images/40/authorization-response.jpg?v=20260706)
+![Authorization Response](../images/40/authorization-response.jpg?v=20261223)
 
 The SPA receives the authorization response on its redirect URI, which can be a particular path, and the convention is to use a */callback* path. If the SPA has a stored state in session storage it asks the security library to process the authorization response. The library makes recommended OAuth checks like verifying that the response state parameter matches the request state parameter.
 
@@ -75,13 +73,13 @@ The SPA receives the authorization response on its redirect URI, which can be a 
 
 As part of its response processing, the library makes a direct HTTPS back channel request to the authorization server's token endpoint. This is an *Authorization Code Grant* message, which swaps the code for tokens:
 
-![Authorization Code Grant](../images/40/authorization-code-grant.jpg?v=20260706)
+![Authorization Code Grant](../images/40/authorization-code-grant.jpg?v=20261223)
 
 When possible, your OAuth clients should provide a credential before they receive tokens, but an SPA has nowhere secure to store such a credential. The SPA is therefore considered a *public client* and gets tokens in a less secure way than *confidential clients*.
 
 The result of an OAuth grant request is a token response. I configure the authorization server to return access tokens with a short 15 minute expiry. Before accepting tokens, the security library cryptographically validates the ID token. 
 
-![Token Response](../images/40/token-response.jpg?v=20240727)
+![Token Response](../images/40/token-response.jpg?v=20261223)
 
 An OAuth flow for SPAs should avoid returning refresh tokens to the browser, since it is a long-lived credential and the browser has nowhere secure to store refresh tokens. Yet, at the time of writing, AWS Cognito does not allow the refresh token to be disabled.
 
@@ -102,12 +100,13 @@ Authorization requests sometimes result in authorization response errors. You ca
 ```json
 {
     "app": {
-        "apiBaseUrl": "https://api.authsamples-dev.com:446"
+        "apiBaseUrl": "https://api.authsamples-dev.com:446/investments"
     },
     "oauth": {
         "authority":   "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "clientId":    "hje94a2jj3lgkobkh57ikenhh",
         "redirectUri": "https://www.authsamples-dev.com/callback",
+        "resource":    "https://api.authsamples.com",
         "scope":       "openid profile xxx"
     }
 }
@@ -115,11 +114,11 @@ Authorization requests sometimes result in authorization response errors. You ca
 
 If you run a new login redirect with the invalid configuration, you receive an error authorization response that contains  *error* and *error_description* fields:
 
-![Authorization Response Error](../images/40/authorization-response-error.jpg?v=20260706)
+![Authorization Response Error](../images/40/authorization-response-error.jpg?v=20261223)
 
 The security library reads error details and makes them available to the SPA. Since the SPA cannot recover, it presents an error display to the user, to help with problem resolution. In development mode, the SPA renders a stack trace to indicate the error's source location.
 
-![Authorization Error Display](../images/40/authorization-error-display.jpg?v=20240727)
+![Authorization Error Display](../images/40/authorization-error-display.jpg?v=20261223)
 
 The authorization server only returns errors in an authorization response when the client provides a recognised *Client ID* and *Redirect URI*. If this is not the case the authorization server renders an error page instead.
 
@@ -134,16 +133,24 @@ After a successful user login, the SPA calls APIs with an access token. You can 
 }
 {
   "sub": "06e3c525-33d1-47ec-97be-03d8affc3726",
+  "role": "user",
+  "amr": [
+    "pwd"
+  ],
   "iss": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
   "version": 2,
   "client_id": "hje94a2jj3lgkobkh57ikenhh",
-  "origin_jti": "58c09847-b898-472d-9ad6-5a99b9a5f713",
+  "sid": "tknp5uat1zazfldeeh4s1imhcheu",
+  "origin_jti": "d3aace58-c542-4118-8ae0-35325cab2be8",
+  "aud": "https://api.authsamples.com",
+  "acr": "urn:cognito:loa:1",
+  "manager_id": "10345",
   "token_use": "access",
-  "scope": "openid profile",
-  "auth_time": 1767088527,
-  "exp": 1767089427,
-  "iat": 1767088527,
-  "jti": "7762f073-eb26-492d-8cae-eeb3db98d68d",
+  "scope": "openid profile https://api.authsamples.com/investments",
+  "auth_time": 1798635095,
+  "exp": 1798635995,
+  "iat": 1798635096,
+  "jti": "95bfc93f-e7b3-4ffb-886e-6dfb7227d283",
   "username": "06e3c525-33d1-47ec-97be-03d8affc3726"
 }
 ```
@@ -167,17 +174,22 @@ Because the SPA included the *openid* scope, OpenID Connect is used and the SPA 
   "alg": "RS256"
 }
 {
-  "at_hash": "jiPQI9PNi3rNRZUgl-fkag",
-  "origin_jti": "58c09847-b898-472d-9ad6-5a99b9a5f713",
+  "at_hash": "xKsH5HTKyiQkcUtAMP53jw",
   "sub": "06e3c525-33d1-47ec-97be-03d8affc3726",
-  "aud": "hje94a2jj3lgkobkh57ikenhh",
-  "token_use": "id",
-  "auth_time": 1767088527,
+  "amr": [
+    "pwd"
+  ],
   "iss": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
   "cognito:username": "06e3c525-33d1-47ec-97be-03d8affc3726",
-  "exp": 1767131727,
-  "iat": 1767088527,
-  "jti": "438d0872-b662-4b84-8871-e04be95b6855"
+  "sid": "tknu4yhn6u36llk5wp78p9qkxr67",
+  "origin_jti": "2f24f31f-4b39-4684-9172-e30b81e94282",
+  "aud": "hje94a2jj3lgkobkh57ikenhh",
+  "acr": "urn:cognito:loa:1",
+  "token_use": "id",
+  "auth_time": 1798635318,
+  "exp": 1798678518,
+  "iat": 1798635318,
+  "jti": "67557f3a-dd1f-4e1a-9210-4937d7bea2d4"
 }
 ```
 
@@ -185,23 +197,19 @@ Because the SPA included the *openid* scope, OpenID Connect is used and the SPA 
 
 Next, the *oidc-client-ts* library sends the access token to the authorization server's userinfo endpoint, to get additional details for the user. I always code apps to receive personal data from this endpoint, rather than from the ID token. The frontend uses this API response to display the user's name details, to help prevent unintentional disclosure of Personally Identifiable Information (PII).
 
-![User info](../images/40/userinfo.jpg?v=20240727)
+![User info](../images/40/userinfo.jpg?v=20261223)
 
 You should be able to control the fields in the userinfo response depending on the scopes in the access token. Later in this blog I issue the *manager_id* and *role* claims to access tokens when the client uses the *investments* scope. Clients without the *investments* scope, like the initial SPA, should not have access to these claims when they get userinfo.
 
 ### Step 12. SPA Calls API with Access Token
 
-Next the SPA calls the API and, because this is a cross domain call, the browser first triggers a pre-flight HTTP OPTIONS request:
+Next the SPA calls the API and, because this is a cross domain call, the browser first triggers a pre-flight HTTP OPTIONS request. The response to the pre-flight request grants API access to the web origin and allows it to send the *HTTP Authorization Header*:
 
-![API options request](../images/40/api-options-request.jpg?v=20240727)
-
-The API response to the pre-flight request grants API access to the web origin and allows it to send the *HTTP Authorization Header*:
-
-![API options response](../images/40/api-options-response.jpg?v=20240727)
+![API options response](../images/40/api-options-response.jpg?v=20261223)
 
 The API request then supplies the access token as a bearer credential in the HTTP authorization header. Any party that can intercept a valid access token can call the API in the same way:
 
-![API request](../images/40/api-request.jpg?v=20240727)
+![API request](../images/40/api-request.jpg?v=20261223)
 
 ### Step 13. API Validates Access Token
 
@@ -216,7 +224,7 @@ When the API receives the token it is the API's job to validate it, which typica
 
 To verify the access token's digital signature, the API must download token signing public keys from AWS Cognito. This occurs when the JOSE security library calls Cognito's JSON Web Key Set (JWKS) endpoint:
 
-![JSON Web Key Set](../images/40/jwks.jpg)
+![JSON Web Key Set](../images/40/jwks.jpg?v=20261223)
 
 The response contains public keys in the *JSON Web Key* format, and the security library selects the one that matches the key identifier (*kid*) in the access token's JWT header. The library then uses the public key to cryptographically verify the JWT's signature.
 
@@ -242,20 +250,21 @@ I recommend testing these scenarios to ensure that the API returns useful error 
         "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.xxx",
         "issuer":       "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
         "audience":     "https://api.authsamples.com",
-        "algorithm":    "RS256"
+        "algorithm":    "RS256",
+        "scope":        "https://api.authsamples.com/investments",
     }
 }
 ```
 
 The API then returns a 500 error to the UI, since the technical problem is not the fault of the client. The SPA clearly indicates this in its error display, so that troubleshooting could focus on the API:
 
-![JWKS download error display](../images/40/jwks-download-error-display.jpg?v=20240727)
+![JWKS download error display](../images/40/jwks-download-error-display.jpg?v=20261223)
 
 Meanwhile, the API performs some basic but readable error logging. Its logged error includes the error returned to the client and the exception details that should explain the root cause of the problem. I explore API supportability in greater depth in future posts.
 
 ```json
 {
-  "utcTime": "2026-03-29T13:36:19.166Z",
+  "utcTime": "2026-12-30T13:18:21.861Z",
   "path": "/companies",
   "method": "GET",
   "statusCode": 500,
@@ -264,23 +273,22 @@ Meanwhile, the API performs some basic but readable error logging. Its logged er
     "clientError": {
       "code": "jwks_download_error",
       "message": "Problem downloading token signing keys",
-      "id": 41671,
+      "id": 66330,
       "area": "BasicApi",
-      "utcTime": "2026-03-29T13:36:19.210Z"
+      "utcTime": "2026-12-30T13:18:21.874Z"
     },
     "serviceError": {
-      "details": "ERR_JOSE_GENERIC, Expected 200 OK from the JSON Web Key Set HTTP response, URL: https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/xxx.jwks.json",
+      "details": "ERR_JOSE_GENERIC, Expected 200 OK from the JSON Web Key Set HTTP response, URL: https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.xxx",
       "stack": [
         "JOSEError: Expected 200 OK from the JSON Web Key Set HTTP response",
-        "at fetchJwks (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jwks/remote.js:29:15)",
-        "at process.processTicksAndRejections (node:internal/process/task_queues:105:5)",
-        "at async RemoteJWKSet.reload (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jwks/remote.js:143:9)",
-        "at async RemoteJWKSet.getKey (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jwks/remote.js:110:13)",
-        "at async flattenedVerify (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jws/flattened/verify.js:74:15)",
-        "at async compactVerify (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jws/compact/verify.js:15:22)",
-        "at async jwtVerify (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jwt/verify.js:5:22)",
-        "at async AccessTokenValidator.execute (/home/gary/dev/oauth.websample1/api/src/host/oauth/accessTokenValidator.ts:44:28)",
-        "at async ApiController.authorizationHandler (/home/gary/dev/oauth.websample1/api/src/host/controller/apiController.ts:39:24)"
+        "at fetchJwks (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jwks/remote.js:20:11)",
+        "at process.processTicksAndRejections (node:internal/process/task_queues:104:5)",
+        "at async reload (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jwks/remote.js:65:5)",
+        "at async file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jwks/remote.js:68:60",
+        "at async verifySignature (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/lib/jws_verify.js:60:38)",
+        "at async jwtVerify (file:///home/gary/dev/oauth.websample1/api/node_modules/jose/dist/webapi/jwt/verify.js:5:27)",
+        "at async AccessTokenValidator.execute (/home/gary/dev/oauth.websample1/api/src/middleware/oauth/accessTokenValidator.ts:41:28)",
+        "at async ApiController.authorizationHandler (/home/gary/dev/oauth.websample1/api/src/logic/controllers/apiController.ts:40:24)"
       ]
     }
   }
@@ -299,7 +307,7 @@ Once token validation is complete, the API can trust claims from the JWT and use
 
 The SPA continues to use the access token until it expires 15 minutes after login, or the user closes their browser. You can simulate access token expiry by clicking *Expire Token* followed by *Reload Data*:
 
-![Access token expiry test](../images/40/access-token-expiry-test.jpg?v=20240727)
+![Access token expiry test](../images/40/access-token-expiry-test.jpg?v=20261223)
 
 Of course, I cannot really change time to expire a token, so this test operation simply adds characters to the token to cause the API's token signature validation to fail and return a 401 status code to the client:
 
