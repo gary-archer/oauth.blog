@@ -1,0 +1,147 @@
+# OAuth Domain Setup
+
+The previous post explained <a href='jwt-access-token-validation.mdx'>JWT Access Token Validation</a> for developers. Next, I explain how to manage URLs for APIs and clients, then get started with an OAuth authorization server. For best overall reliability, I recommend a URL design for local computers that aligns with deployed environments.
+
+### Step 1: Design Domain-Based URLs
+
+When planning OAuth deployments, first design URLs, domains and subdomains for a development computer. I use the following local base URLs for this blog's code samples. For your own URLs, invent your own branded domains and subdomains.
+
+| Development Base URL | Description |
+| -------------------- | ----------- |
+| *https://www.authsamples-dev.com* | The base URL for single page applications uses port 443 |
+| *https://api.authsamples-dev.com:444* | The base URL for APIs uses a secondary port of 444. |
+| *https://login.authsamples.com* | The base URL for the authorization server uses port 443. |
+
+When I created this blog I purchased a <a href='cloud-domain-setup.mdx'>Cloud Domain</a> named *authsamples.com* and configured a number of subdomains. When you run this blog's code samples, you use a mix of components, some of which run on your local computer and some of which run in the cloud. Components that run locally use fictional domains that are aliases to your local loopback address of *http://127.0.0.1*.
+
+Web and API developers commonly use the entire *path space* for their component during development. When deployed, however, web and API components can be given a particular path, to enable multiple apps to run on the same subdomain. That enables modular code bases where multiple applications feel like a single application to clients and users.
+
+### Step 2: Configure Local DNS and SSL Trust
+
+To enable domain-based URLs, act as an administrator and locate your local computer's *hosts file*, at one of the following locations:
+
+| Operating System | Path |
+| ---------------- | ---- |
+| Windows | c:\system32\drivers\etc\hosts |
+| macOS / Linux | /etc/hosts |
+
+To enable local DNS, map the subdomains that you need to resolve to the local loopback IP address:
+
+```markdown
+127.0.0.1 www.authsamples-dev.com api.authsamples-dev.com
+```
+
+The initial code sample contains a *certs* folder with scripts that use OpenSSL to create a wildcard SSL certificate for the above domain names. The <a href='developer-ssl-setup.mdx'>SSL Trust Configuration</a> blog post contains full details on certificate creation, and how to configure various tools and technology stacks to trust a development root certificate authority.
+
+I load SSL certificate files directly into my development web server, to enable addressability on port 443 for the web domain at *https://www.authsamples-dev.com*. Any HTTP server will support this type of HTTPS web static content hosting.
+
+```typescript
+const app = express();
+
+const pfxData = await fs.readFile('../certs/authsamples-dev.ssl.p12');
+const httpsOptions = {
+    pfx: pfxData,
+    passphrase: 'Password1',
+};
+
+const server = https.createServer(httpsOptions, app);
+const spaBasePath = '/';
+const spaPhysicalRoot = 'dist';
+app.use(spaBasePath, express.static(spaPhysicalRoot));
+
+const port = 443;
+server.listen(port, () => {
+    console.log(`Web host is listening on HTTPS port ${port} ...`);
+});
+```
+
+I may need to run the following command once, to grant the web host's technology stack the permissions to use port 443, which is considered a high-privilege port:
+
+```bash
+sudo setcap 'cap_net_bind_service=+ep' $(which node)
+```
+
+### Step 3: Use an API Gateway
+
+This blog's APIs use a low privilege port and run at *http://localhost:8000*. An API gateway provides the external API base URL of *https://api.authsamples-dev.com:444*. The API subdomain enables clients to call APIs with real-world URLs. This setup helps to ensure that the API is ready to deploy after development. I use Docker Compose to deploy the free [Apache APISIX](https://apisix.apache.org/docs/apisix/getting-started/README/) gateway in Docker. 
+
+```yaml
+services:
+  apigateway:
+    image: apache/apisix:3.21.0-debian
+    hostname: apigateway
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ./config.yaml:/usr/local/apisix/conf/config.yaml
+      - ./apisix.yaml:/usr/local/apisix/conf/apisix.yaml
+    environment:
+      SERVER_CERT: ${SERVER_CERT}
+      SERVER_KEY: ${SERVER_KEY}
+    ports:
+      - 444:8444
+```
+
+The API gateway runs on port 8444 with the following base configuration, and Docker exposes the API gateway, and hence APIs, to the local computer on port 444:
+
+```yaml
+apisix:
+  node_listen: []
+  ssl:
+    enable: true
+    listen:
+      - port: 8444
+
+deployment:
+  role: data_plane
+  role_data_plane:
+    config_provider: yaml
+
+nginx_config:
+  envs:
+    - SERVER_CERT
+    - SERVER_KEY
+```
+
+The API routes file assigns the API a path prefix of */investments** within the API hostname of *api-authsamples-dev.com*. That gateway matches incoming requests by hostname and path, and then forwards the request to the API on the local computer. During forwarding, Docker uses the hostname *host.docker.internal* to route to *127.0.0.1* on the local computer, and a *proxy-rewrite* API gateway plugin removes the path prefix.
+
+```yaml
+ssls:
+  - id: wildcard-cert
+    cert: $env://SERVER_CERT
+    key: $env://SERVER_KEY
+    snis:
+      - "*.authsamples-dev.com"
+routes:
+  - id: api-route
+    hosts:
+      - api.authsamples-dev.com
+    uri: "/investments*"
+    upstream:
+      type: roundrobin
+      nodes:
+        host.docker.internal:8000: 1
+    plugins:
+      proxy-rewrite:
+        regex_uri:
+          - "^/investments/*(.*)"
+          - "/$1"
+      cors:
+        allow_origins: "https://www.authsamples-dev.com"
+        allow_methods: "*"
+        allow_headers: "*"
+        max_age: 86400
+
+#END
+```
+
+The API gateway also provides another important role. It implements client-specific behaviors like CORS for SPA clients, so that the API code does not need to deal with client-specific concerns. Instead, in an OAuth architecture, the API code should be the same for all types of API clients, such as the web. desktop and mobile clients that this blog provides.
+
+### Where Are We?
+
+I explained how to run real world URLs on a development computer for web and API components. This setup enables developers to verify end-to-end technical behaviors when required, to de-risk deployments. In the next post, I explain how to connect the SPA and API to a free cloud authorization server.
+
+### Next
+
+- Next I explain the <a href='oauth-infrastructure-setup.mdx'>Authorization Server Configuration</a> for the SPA and API.
+- For a list of all blog posts see the <a href='index.mdx'>Index Page</a>.

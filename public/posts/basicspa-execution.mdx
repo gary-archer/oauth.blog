@@ -53,14 +53,14 @@ The API acts as an *OAuth Resource Server* and uses the following configuration 
 
 ### Step 3: API Gateway Setup
 
-Although the SPA could call the API directly at *http://localhost:8000*, I prefer to test integrations with real-world URLs before deploying to real environments. Therefore, an API gateway provides the SSL certificate and external hostname for the API that the SPA calls. The <a href='oauth-infrastructure-setup.mdx'>OAuth Domain Setup</a> blog post explains the gateway configuration.
+Although the SPA could call the API directly at *http://localhost:8000*, I prefer to test integrations with real-world URLs before deploying to real environments. Therefore, an API gateway provides the SSL certificate and external hostname for the API that the SPA calls. The <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> blog post explains the gateway configuration.
 
 ### Step 4: Authorization Server Setup
 
 Both the SPA and API use endpoints from my personal AWS Cognito account, which is a low cost cloud solution. Jump ahead to the following posts for further details:
 
-- <a href='oauth-infrastructure-setup.mdx'>OAuth Domain Setup</a>
-- <a href='managed-authorization-server-setup.mdx'>AWS Cognito Cloud Setup</a>
+- <a href='cloud-domain-setup.mdx'>Cloud Domain Setup</a>
+- <a href='oauth-infrastructure-setup.mdx'>Authorization Server Configuration</a>
 
 You must register OAuth clients at the authorization server. For the SPA I created the following entry, with short-lived access tokens:
 

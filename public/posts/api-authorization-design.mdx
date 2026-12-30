@@ -70,7 +70,7 @@ An API should require its own identity to be present in the audience (aud) claim
 
 ### Step 3: Claims
 
-Claims enable the deeper OAuth authorization behaviour. For each scope that the authorization server issues to access tokens, it also issues a set of claims. The <a href='managed-authorization-server-setup.mdx'>Cloud Authorization Server Setup</a> blog post explains how I configure scopes and claims for this blog's default authorization server. 
+Claims enable the deeper OAuth authorization behaviour. For each scope that the authorization server issues to access tokens, it also issues a set of claims. The <a href='oauth-infrastructure-setup.mdx'>Authorization Server Configuration</a> post explains how I configure scopes and claims for this blog's default authorization server. 
 
 You can issue any data values as access token claims and the authorization server resolves them per user, so claims are much more flexible than scopes. In many use cases, APIs need dynamic runtime values to authorize correctly. OAuth enables you to design solutions where the authorization server provides APIs with runtime claims, whose values may originate from trusted third-party systems.
 

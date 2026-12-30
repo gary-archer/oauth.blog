@@ -30,7 +30,7 @@ const renames = {
     '/2018/01/10/mobile-architecture-goals': 'native-architecture-goals',
     '/2018/02/19/mobile-strategy': 'native-architecture-goals',
     '/2018/02/19/mobile-technology-choices': 'native-architecture-goals',
-    '/2018/12/02/aws-cognito-authorization-server-setup': 'managed-authorization-server-setup',
+    '/2018/12/02/aws-cognito-authorization-server-setup': 'cloud-domain-setup',
     '/2018/12/02/spa-content-deployment': 'cdn-static-content-delivery',
     '/2018/12/23/cloud-api-key-technical-points': 'serverless-api-coding-model',
 };

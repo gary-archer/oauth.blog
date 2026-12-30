@@ -4,18 +4,16 @@ Previously I articulated some <a href='cloud-hosting.mdx'>Cloud Deployment Goals
 
 ### Design Domains
 
-I first chose a domain name of *authsamples.com* on which to host OAuth related code samples. My domain design accounts for both local development URLs and cloud URLs. The cloud URLs can use serverless or cloud native hosting, to keep my options open. In total I use the following domains:
+I first chose a domain name of *authsamples.com* on which to host OAuth related code samples. The <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> works the same for both local computers and deployed environments.
 
-| Domain | Usef For |
+| Domain | Used For |
 | ------ | -------- |
 | *authsamples.com* | The initial cloud domain that runs in AWS and uses serverless hosting for the API side of the architecture. |
 | *authsamples-dev.com* | A local computer domain that I use when changing the code for my demo applications and APIs. |
-| *authsamples-k8s.com* | A cloud domain that runs in AWS and uses Kubernetes hosting for the API side of the architecture. |
-| *authsamples-k8s-dev.com* | A local computer domain that I use to run local end-to-end Kubernetes deployments. |
 
 ### Design Application Base URLs
 
-Within each domain I use subdomains for the <a href='oauth-infrastructure-setup.mdx'>three main OAuth base URLs</a>. Each subdomain can point to a particular cloud hosting feature, for APIs, web static content or the authorization server. I chose the following options:
+Within each domain I use subdomains, where each subdomain can point to a particular cloud hosting feature, for APIs, web static content or the authorization server. For this blog I chose the following options:
 
 | Domain | Description |
 | ------ | ----------- |
@@ -29,13 +27,12 @@ The API base URL supports multiple microservices hosted behind the same API gate
 - *https://api.authsamples.com/api2*
 - *https://api.authsamples.com/api3*
 
-The web base URL supports hosting multiple micro-frontends for the same business area in the same web domain:
+The web base URL supports hosting multiple micro-frontends for the same business area in the same web domain. All micro-frontends could share the same <a href='spa-back-end-for-front-end.mdx'>Backend for Frontend</a> that runs at a subdomain of *https://bff.authsamples.com*:
 
 - *https://www.authsamples.com/spa1*
 - *https://www.authsamples.com/spa2*
 - *https://www.authsamples.com/spa3*
 
-I also use a *https://bff.authsamples.com* domain as a backend for frontend base URL for this blog's final SPA.
 
 ### AWS Account Setup
 
@@ -71,22 +68,30 @@ AWS API Gateway requires certificates issued in the hosting region, which is Lon
 
 ![london certs](../images/580/london-certs.jpg)
 
-### Deploy Kubernetes Clusters
+### Create the Authorization Server
 
-The API side of this blog's architecture can also run in a Kubernetes environment. In AWS I can use the [Elastic Kubernetes Service (EKS)](https://docs.aws.amazon.com/whitepapers/latest/overview-deployment-options/amazon-elastic-kubernetes-service.html) to create a managed cluster. The cloud platform provides compute, storage and networking and also does the low level Kubernetes work. I get greater control over APIs and their supporting components and can deploy the overall system to any Kubernetes host.
+To set up AWS Cognito, I created a *User Pool* with the *Plus* plan and configured the newer *Managed Login* option. In this blog I do not use any advanced authorization server features. My only motivation is to use correct standards-based options like customisable access tokens, single-use refresh tokens and correct use of the OpenID Connect *prompt* parameter.
 
-When you use Kubernetes hosting you can create a static IP address, called an [Elastic IP](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html) in AWS. That IP address can resolve to a load balancer placed in front of a cloud native API gateweay that manages all ingress into the cluster. In Route 53 the addressability is therefore more stable, if for example I recreate the cluster. Note also that I continue to use AWS CloudFront for the web side of the architecture.
+![user pool](../images/580/user-pool.jpg)
 
-![subdomains](../images/580/cloudnative-subdomains.jpg)
+To use the authorization server base URL of *https://login.authsamples.com*, AWS requires the root domain, at *https://authsamples.com*, to also be contactable. I therefore created an S3 bucket as a source for HTTP requests to the base domain:
 
-In Kubernetes you typically terminate TLS at the API gateway before routing to cloud native APIs or a cloud native authorization server. It is common to use components like [cert-manager and Lets Encrypt](https://cert-manager.io/docs/tutorials/acme/nginx-ingress/) to issue and automatically renew API gateway certificates. The API gateway's controller detects changes and applies the new certificate to gateway routes that use it.
+![root bucket](../images/580/root-bucket.jpg)
+
+I then created a CloudFront distribution for the S3 bucket and mapped it to *https://authsamples.com*. I explain more about S3 and CloudFront configuration in the next post, on SPA deployment.
+
+![distro](../images/580/distro.jpg)
+
+Next I updated the user pool with the custom domain and also referenced the *AWS Managed SSL Certificate*:
+
+![custom domain](../images/580/custom-domain.jpg)
 
 ### Where Are We?
 
-I showed how developers can create low cost HTTPS application URLs in a cloud system. To do so you follow equivalent DNS and SSL technical steps to those that this blog uses on a development computer. I use serverless building blocks to provide online code samples with low personal costs. At a real organization I would prefer cloud native building blocks that provide finer control over technical behaviours.
+I showed how developers can create low cost HTTPS application URLs in a cloud system. My blog's code examples currently connect to internet URLs that serverless cloud components provide, due to their low cloud costs. The cloud deployment is portable and I would follow the same principles in other backend hosting environments, like Kubernetes.
 
 ### Next
 
-- Next I explain this blog's <a href='managed-authorization-server-setup.mdx'>Managed Authorization Server Setup</a>
+- I explain this blog's <a href='cdn-static-content-delivery.mdx'>Web Content Delivery</a> for Single Page Applications.
 - For a list of all blog posts see the <a href='index.mdx'>Index Page</a>
 
