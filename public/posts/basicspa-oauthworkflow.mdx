@@ -1,10 +1,10 @@
 # SPA and API - OAuth Messages
 
-In the previous post I explained <a href='basicspa-execution.mdx'>How to Run the Basic SPA Sample</a>. This post takes a closer look at HTTP messages in an end-to-end flow between the SPA, authorization server and API. These messages highlight some OAuth behaviours to run a basic authorization code flow, but also deal with error handling and cross origin requests.
+In the previous post I explained <a href='basicspa-execution.mdx'>How to Run the Basic SPA Sample</a>. This post takes a closer look at HTTP messages in an end-to-end flow between the SPA, authorization server and API. These messages highlight some OAuth behaviours of the authorization code flow, but also deal with error handling and cross origin requests.
 
 ### Development Domains
 
-This blog provides an <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> that enables early thinking about deployments. You reference the following logical domains on a development computer. Components that run locally use a fictional parent domain of *authsamples-dev.com*, to indicate that they are under development. Meanwhile, the authorization server uses a real internet hosted domain associated to my AWS account.
+This blog provides an <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> that enables early thinking about deployments. It uses the following domains on a development computer. Components that run locally use a fictional parent domain of *authsamples-dev.com*, to indicate that they run in a development environment. Meanwhile, the authorization server uses a real internet hosted domain associated to my AWS account.
 
 | Component	| Base URL |
 | --------- | -------- |
@@ -12,40 +12,43 @@ This blog provides an <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> th
 | API | *https://api.authsamples-dev.com:446* |
 | Authorization Server | *https://login.authsamples.com* |
 
-### Viewing OAuth Messages
+### Tracing OAuth Messages
 
 Most of the time I trace HTTPS messages using an HTTP development proxy rather than browser tools. This allows me to view traffic from both the SPA and API together. See the <a href='http-debugging-setup.mdx'>HTTP Proxy Setup</a> post if you are new to this type of tool.
 
 ### Step 1. SPA Downloads its Configuration
 
-The sample first downloads configuration settings from the server, to avoid hard coding these details in JavaScript. The configuration includes public OAuth settings sent in browser URLs, whose values are therefore safe to download to the browser.
+The sample first downloads configuration settings from the server, to avoid hard coding these details in JavaScript. The configuration includes public OAuth settings sent in browser requests, so these values are safe to download to JavaScript.
 
 ![Configuration Download](../images/40/config-download.jpg?v=20261223)
 
 ### Step 2. SPA Initiates an Authorization Redirect
 
-The SPA client needs to get an access token with which to call its APIs. The SPA therefore uses the *oidc-client-ts* library to trigger an authorization request that returns an access token. The security library first makes a cross origin HTTP request to get OpenID Connect metadata at the below URL. In some authorization servers you may need to explicitly enable CORS for the SPA's web origin:
+The SPA client needs to get an access token with which to call its APIs. The SPA therefore uses the *oidc-client-ts* library to trigger an authorization request that returns an access token. The security library first makes a cross origin HTTP request to get OpenID Connect metadata at the following URL:
 
 - [https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/openid-configuration](https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/openid-configuration)
 
-The metadata response includes details about the authorization server capabilities and its OpenID Connect endpoints:
+The authorization server must allow CORS requests from the SPA's web origin. The browser then receives the metadata response, which includes details about the authorization server's capabilities and its OAuth and OpenID Connect endpoints:
 
 ![Metadata Download](../images/40/metadata-download.jpg?v=20261223)
 
-The *oidc-client-ts* library then creates an authorization request URL containing OAuth and OpenID Connect parameters. Parameters include some randomly generated values, like the *state* parameter. The SPA sets its location to this URL, to cause a front channel browser redirect to Cognito's authorization endpoint.
+The *oidc-client-ts* library then creates an authorization request URL containing OAuth and OpenID Connect parameters. Parameters include some randomly generated values, like the *state* parameter. The SPA sets its location to this URL, to cause a front channel browser redirect to the authorization endpoint of the authorization server.
 
 ![Authorization Request](../images/40/authorization-request.jpg?v=20261223)
 
-Authorization servers contain an OAuth client registration containing configuration settings, and only allow the request if the SPA uses the correct *Client ID* and *Redirect URI*. The client uses the following scope parameters to request permissions to issue to the access token once user authentication completes:
+Authorization servers contain an OAuth client registration containing configuration settings, and only allow the request if the SPA uses the correct *client_id* and *redirect_uri*. The client uses the following scope parameters to request permissions to issue to the access token once user authentication completes:
 
 | Scope | Meaning |
 | ----- | ------- |
-| openid | OpenID Connect is used in addition to OAuth 2.0. |
-| profile | Needed later to get the user's name details from the OpenID Connect userinfo endpoint. |
+| openid | Indicates that OpenID Connect is used in addition to OAuth 2.0, and that the SPA should get an ID token. |
+| profile | Needed to get the user's name details from the OpenID Connect userinfo endpoint. |
+| investments | Needed to successfully call the example API, which operates on investment scoped resources. |
+
+When using this blog's default authorization server, clients must send a *resource* parameter to get an access token with the example API's required audience. In other authorization servers, I prefer to avoid sending the *resource* parameter, and configure the client's access token audience in the authorization server instead.
 
 ### Step 3. User Authenticates at the Authorization Server
 
-When the authorization server receives the request, it validates the request parameters and presents login forms. The user could authenticate in many possible ways to provide proof of their identity. In this blog I provide pre-created test users and use simple passwords to allow any reader of this blog to sign in:
+When the authorization server receives the request, it validates the request parameters and presents login forms. The user could authenticate in many possible ways to provide proof of their identity. In this blog I provide pre-created test users and use simple passwords to allow any blog reader to sign in.
 
 In some use cases, you can configure the authorization server to request user consent after user authentication completes. The user then grants third-party clients particular API permissions that clients request using the *scope* parameter. In this blog's examples, there are no third-party clients so I do not activate user consent. I represent APIs and clients built by the same organization, which owns the data.
 
@@ -57,9 +60,9 @@ Once a login completes successfully, the authorization server issues a SSO (sing
 
 There are a couple of issues with the way cookies are set:
 
-- I like to configure the authorization server to use *session cookies* that automatically expire when the user closes all browser windows. When the SSO cookie is persistent, as for AWS Cognito, the user is only signed out of the app when the user closes the browser. When the app restarts, the user performs a *Single Sign On (SSO)* and is automatically signed in. This is not the behaviour I want.
+- I like to configure the authorization server to use *session cookies* that automatically expire when the user closes all browser windows. When the SSO cookie is persistent, as for AWS Cognito, the user is only signed out of the app when the user explicitly logs out. When the app restarts, the user performs a *Single Sign On (SSO)* and is automatically signed in. This is not the behaviour I want.
 
-- Identity systems issue cookies that are usually always third-party from the viewpoint of the client's domain. To work in the best ways for applications, they should use the *SameSite=none* cookie property. This instructs browsers to send the cookie when the app redirects to the authorization server. I say more about this in the <a href='user-sessions-and-token-renewal.mdx'>Iframe-Based Token Renewal</a> blog post.
+- Identity systems issue cookies that are usually always third-party from the viewpoint of the client's domain. To best serve clients, the authorization server should use the *SameSite=none* cookie property, which instructs browsers to send the cookie when the app does a full screen redirect to the authorization server. I say more about this in the <a href='user-sessions-and-token-renewal.mdx'>Iframe-Based Token Renewal</a> blog post.
 
 ### Step 5. SPA Receives an Authorization Response
 
@@ -81,9 +84,9 @@ The result of an OAuth grant request is a token response. I configure the author
 
 ![Token Response](../images/40/token-response.jpg?v=20261223)
 
-An OAuth flow for SPAs should avoid returning refresh tokens to the browser, since it is a long-lived credential and the browser has nowhere secure to store refresh tokens. Yet, at the time of writing, AWS Cognito does not allow the refresh token to be disabled.
+An OAuth code flow for SPAs should avoid returning refresh tokens to the browser, since it is a long-lived credential and the browser has nowhere secure to store refresh tokens. However, this blog's default authorization server does not support disabling refresh tokens.
 
-### Step 7. Proof Key for Code Exchange is Used
+### Step 7. Proof Key for Code Exchange
 
 PKCE is an extension to the original *authorization code flow* and involves the following additional steps, which security libraries implement. It protects against some types of interception and injection attacks against authorization codes. 
 
@@ -112,7 +115,7 @@ Authorization requests sometimes result in authorization response errors. You ca
 }
 ```
 
-If you run a new login redirect with the invalid configuration, you receive an error authorization response that contains  *error* and *error_description* fields:
+If you run a new code flow with the invalid configuration, you receive an error authorization response that contains  *error* and *error_description* fields:
 
 ![Authorization Response Error](../images/40/authorization-response-error.jpg?v=20261223)
 
@@ -120,7 +123,7 @@ The security library reads error details and makes them available to the SPA. Si
 
 ![Authorization Error Display](../images/40/authorization-error-display.jpg?v=20261223)
 
-The authorization server only returns errors in an authorization response when the client provides a recognised *Client ID* and *Redirect URI*. If this is not the case the authorization server renders an error page instead.
+The authorization server only returns errors in an authorization response when the client provides a recognised *client_id* and *redirect_uri*. If this is not the case the authorization server renders an error page instead.
 
 ### Step 9. View Access Token Claims
 
@@ -159,10 +162,11 @@ The access token that APIs receive is a JSON Web Token (JWT) that is digitally s
 
 - **sub**: A unique immutable identifier for the user.
 - **iss**: The authorization server that issued the token.
+- **aud**: Identifies API(s) that should use the access token.
 - **exp**: The time when the token expires.
 - **scope**: Scopes can represent business areas within your APIs.
 
-The authorization server should also issue an *audience (aud)* claim, which can be an array, to represent one or more related APIs. In larger API deployments, the *scope* and *aud* claims provide mechanisms to restrict the APIs that accept the access token. The access token can also contain custom claims that the API uses for its business authorization. I say much more about scopes and claims later in subsequent posts.
+The *aud* and *scope*  claims provide mechanisms to restrict the APIs that accept the access token. The access token can also contain custom claims that the API uses for its business authorization. I say more about scopes and claims in later posts.
 
 ### Step 10. View ID Token Claims
 
@@ -199,7 +203,7 @@ Next, the *oidc-client-ts* library sends the access token to the authorization s
 
 ![User info](../images/40/userinfo.jpg?v=20261223)
 
-You should be able to control the fields in the userinfo response depending on the scopes in the access token. Later in this blog I issue the *manager_id* and *role* claims to access tokens when the client uses the *investments* scope. Clients without the *investments* scope, like the initial SPA, should not have access to these claims when they get userinfo.
+In the code sample, only the API should use custom claims for *manager_id* and *role*, and I do not want to expose them to the SPA. However, this blog's default authorization server always returns those values in userinfo responses. Some authorization servers provide greater control over attributes in userinfo responses.
 
 ### Step 12. SPA Calls API with Access Token
 
@@ -207,37 +211,36 @@ Next the SPA calls the API and, because this is a cross domain call, the browser
 
 ![API options response](../images/40/api-options-response.jpg?v=20261223)
 
-The API request then supplies the access token as a bearer credential in the HTTP authorization header. Any party that can intercept a valid access token can call the API in the same way:
+The API request then supplies the access token as a bearer credential in the HTTP authorization header. Any party that can intercept a valid access token can call the API in the same way. Therefore, access tokens should be short-lived, to reduce the time of potential exploits.
 
 ![API request](../images/40/api-request.jpg?v=20261223)
 
 ### Step 13. API Validates Access Token
 
-When the API receives the token it is the API's job to validate it, which typically involves checking the following:
+The API must validate the access token, which typically involves checking the following properties:
 
 | Property | Expectation |
 | -------- | ----------- |
-| Issuer | The token is from our authorization server. |
-| Audience | The token was issued for our API. |
+| Issuer | The token is from the API's authorization server. |
+| Audience | The token was issued for the API. |
 | Digital Signature | The token has not been tampered with since issued. |
 | Active | The token is valid at the current time and not expired. |
 
-To verify the access token's digital signature, the API must download token signing public keys from AWS Cognito. This occurs when the JOSE security library calls Cognito's JSON Web Key Set (JWKS) endpoint:
+To verify the access token's digital signature, the API must download token signing public keys from the authorization server. This occurs when the JOSE security library calls the authorization server's JSON Web Key Set (JWKS) endpoint:
 
 ![JSON Web Key Set](../images/40/jwks.jpg?v=20261223)
 
-The response contains public keys in the *JSON Web Key* format, and the security library selects the one that matches the key identifier (*kid*) in the access token's JWT header. The library then uses the public key to cryptographically verify the JWT's signature.
-
-The API security library (or a utility that assists it) caches JSON Web Keys in-memory to avoid unnecessary lookups on subsequent API requests whose access tokens use the same key identifier.
+The response contains public keys in the *JSON Web Key* format, and the security library selects the one that matches the key identifier (*kid*) in the access token's JWT header. The library then uses the public key to cryptographically verify the JWT's signature. The API security library (or a utility that assists it) then caches JSON Web Keys in-memory to avoid unnecessary lookups on subsequent API requests whose access tokens use the same key identifier.
 
 ### Step 14. API Returns Error Status Codes
 
 If the API's token validation fails, the API must return one of these error results:
 
 - If the token is missing, invalid or expired, return a response with an HTTP *401* status code.
+- If the token is valid but does not have the API's required scope, return a response with an HTTP *403* status code.
 - If there was a technical problem in the API, return a response with an HTTP *500* status code.
 
-I recommend testing these scenarios to ensure that the API returns useful error responses to the SPA. You can test the second failure scenario if you configure an invalid JWKS endpoint, like *jwks.xxx*, in the API's configuration:
+I recommend testing these scenarios to ensure that the API returns useful error responses to the SPA. For example, you can test the HTTP 500 scenario if you configure an invalid JWKS endpoint, like *jwks.xxx*, in the API's configuration:
 
 ```json
 {
@@ -260,7 +263,7 @@ The API then returns a 500 error to the UI, since the technical problem is not t
 
 ![JWKS download error display](../images/40/jwks-download-error-display.jpg?v=20261223)
 
-Meanwhile, the API performs some basic but readable error logging. Its logged error includes the error returned to the client and the exception details that should explain the root cause of the problem. I explore API supportability in greater depth in future posts.
+Meanwhile, the API performs some basic but readable error logging. Its logged details include the error returned to the client and the exception details that should explain the root cause of the problem. I explore API supportability in greater depth in future posts.
 
 ```json
 {
@@ -297,11 +300,11 @@ Meanwhile, the API performs some basic but readable error logging. Its logged er
 
 ### Step 15. API uses Claims for Authorization
 
-Once token validation is complete, the API can trust claims from the JWT and use them to authorize access to its business data. Typically, the most important claims are those representing the user's identity, like the *subject claim* from the access token. The API then applies its business rules to restrict resource access using techniques like those listed below: 
+Once access token validation is complete, the API can trust claims from the JWT and use them to authorize access to its business data. Claims like the *subject* enable the API to establish the user's identity from the access token. The API then applies its business rules to restrict resource access using techniques like those listed below: 
 
 - Filtering collection items to those the user is entitled to access.
 - Filtering response fields to those the user is entitled to access.
-- Denying access if an unauthorized individual item is requested.
+- Denying access if an unauthorized individual resource is requested.
 
 ### Step 16. API Returns 401 when the Token Expires
 
