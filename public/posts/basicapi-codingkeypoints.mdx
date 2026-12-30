@@ -19,7 +19,6 @@ The API only uses a handful of third-party libraries, declared in its *package.j
   "dependencies": {
     "express": "^5.3.0",
     "jose": "^6.2.15",
-    "on-headers": "^1.0.2",
     "undici": "^8.12.3",
     "winston": "^3.19.0"
   },
@@ -86,7 +85,7 @@ The API uses a JSON configuration file in a similar manner to the SPA. The API c
     "oauth": {
         "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
         "issuer":       "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-        "audience":     "",
+        "audience":     "https://api.authsamples.com",
         "algorithm":    "RS256"
     }
 }

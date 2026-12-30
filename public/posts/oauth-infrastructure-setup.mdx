@@ -107,7 +107,7 @@ First, add API permissions for *audience* and *scopes*. Both of these are ways t
 
 When an authorization server issues a scope to access tokens it can issue a collection of zero or more additional values, called *claims*, to the access token. Claims are evaluated at runtime per user. For this blog, the *investments* scope triggers issuance of the *manager_id* and *role* values from user accounts. To enable that in AWS Cognito, I created a [Pre-Token-Generation Lambda Trigger](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-pre-token-generation.html), using the version 2 schema that supports access token customisation:
 
-![token lambda](../images/600/token-lambda.jpg)
+![token lambda](../images/80/token-lambda.jpg)
 
 I created a lambda function with the following code, where the *claimsToAddOrOverride* customises access tokens. In the *claimsToSuppress* logic I remove personal data from ID tokens, since my code samples instead use a more secure option, to get personal data from the authorization server's user info endpoint.
 
