@@ -128,8 +128,8 @@ routes:
           - "/$1"
       cors:
         allow_origins: "https://www.authsamples-dev.com"
-        allow_methods: "*"
-        allow_headers: "*"
+        allow_methods: "HEAD,GET,POST,PUT,PATCH,DELETE"
+        allow_headers: "content-type,authorization"
         max_age: 86400
 
 #END
