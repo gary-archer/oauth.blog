@@ -368,7 +368,9 @@ func startLoginRedirect(viewController: UIViewController) throws {
             throw ErrorFactory.fromMessage(message: message)
         }
 
-        let additionalParameters = [String: String]()
+        let additionalParameters = self.configuration.resource.isEmpty
+            ? [String: String]()
+            : ["resource": self.configuration.resource]
 
         let scopesArray = self.configuration.scope.components(separatedBy: " ")
         let request = OIDAuthorizationRequest(
@@ -405,6 +407,7 @@ At runtime, the app reads OAuth details from its configuration file and provides
     "clientId":              "2vshs4gidsbpnjmsprhh607ege",
     "redirectUri":           "https://www.authsamples.com/apps/finalmobileapp/postlogin.html",
     "postLogoutRedirectUri": "https://www.authsamples.com/apps/finalmobileapp/postlogout.html",
+    "resource":              "https://api.authsamples.com",
     "scope":                 "openid profile https://api.authsamples.com/investments",
     "userInfoEndpoint":      "https://login.authsamples.com/oauth2/userInfo",
     "customLogoutEndpoint":  "https://login.authsamples.com/logout",
@@ -476,6 +479,14 @@ func finishLogin(authResponse: OIDAuthorizationResponse) async throws {
 
     return try await withCheckedThrowingContinuation { continuation in
 
+        let additionalParameters = self.configuration.resource.isEmpty
+            ? [String: String]()
+            : ["resource": self.configuration.resource]
+
+        let request = authResponse.tokenExchangeRequest(
+            withAdditionalParameters: additionalParameters
+        )
+        
         OIDAuthorizationService.perform(
             request!,
             originalAuthorizationResponse: authResponse) { tokenResponse, error in

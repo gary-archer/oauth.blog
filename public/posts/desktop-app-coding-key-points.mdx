@@ -374,11 +374,32 @@ private async startServer(): Promise<void> {
 }
 ```
 
-The *LoginRequestHandler* class manages sending the authorization request and receiving the authorization response and I use AppAuth libraries only to deal with request and response messages.
+The *LoginRequestHandler* class manages sending the authorization request and receiving the authorization response. I use AppAuth libraries only to deal with request and response messages. The following code forms the authorization request:
+
+```typescript
+public async execute(redirectUri: string): Promise<AuthorizationRequestResponse> {
+
+    const requestJson: AuthorizationRequestJson = {
+        response_type: AuthorizationRequest.RESPONSE_TYPE_CODE,
+        client_id: this.configuration.clientId,
+        redirect_uri: redirectUri,
+        scope: this.configuration.scope,
+    };
+
+    if (this.configuration.resource) {
+        requestJson.extras = {
+            resource: this.configuration.resource,
+        };
+    }
+
+    const authorizationRequest = new AuthorizationRequest(requestJson, new NodeCrypto(), true);
+    ...
+}
+```
 
 ### The Authorization Code Grant
 
-When the app receives a successful authorization response, it sends an authorization code grant request using the *TokenRequest* object. On success, the *TokenResponse* contains a set of OAuth tokens:
+When the app sends the authorization request and receives a successful authorization response, it next sends an authorization code grant request using the *TokenRequest* object. On success, the *TokenResponse* contains a set of OAuth tokens:
 
 ```typescript
 private async endLogin(result: LoginRedirectResult): Promise<void> {
@@ -394,10 +415,13 @@ private async endLogin(result: LoginRedirectResult): Promise<void> {
                 code_verifier: result.request.internal!['code_verifier'],
             },
         };
+
+        if (this.configuration.resource) {
+            requestJson.extras!.resource = this.configuration.resource;
+        }
+
         const tokenRequest = new TokenRequest(requestJson);
-
         const tokenRequestHandler = new BaseTokenRequestHandler(this.customRequestor);
-
         const tokenResponse = await tokenRequestHandler.performTokenRequest(this.metadata!, tokenRequest);
 
         const newTokenData = {

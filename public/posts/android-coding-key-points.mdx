@@ -338,8 +338,12 @@ override fun startLogin(launchAction: (i: Intent) -> Unit) {
             Uri.parse(this.getLoginRedirectUri())
         )
             .setScope(this.configuration.scope)
+        
+        if (this.configuration.resource.isNotEmpty()) {
+            builder.setAdditionalParameters(mapOf("resource" to this.configuration.resource))
+        }
+        
         val request = builder.build()
-
         val authIntent = authService.getAuthorizationRequestIntent(request)
         launchAction(authIntent)
 
@@ -361,6 +365,7 @@ At runtime, the app reads OAuth details from its configuration file and provides
     "clientId":              "2vshs4gidsbpnjmsprhh607ege",
     "redirectUri":           "https://www.authsamples.com/apps/finalmobileapp/postlogin.html",
     "postLogoutRedirectUri": "https://www.authsamples.com/apps/finalmobileapp/postlogout.html",
+    "resource":              "https://api.authsamples.com",
     "scope":                 "openid profile https://api.authsamples.com/investments",
     "userInfoEndpoint":      "https://login.authsamples.com/oauth2/userInfo",
     "customLogoutEndpoint":  "https://login.authsamples.com/logout",
@@ -471,7 +476,11 @@ private suspend fun exchangeAuthorizationCode(authResponse: AuthorizationRespons
                 }
             }
 
-        val tokenRequest = authResponse.createTokenExchangeRequest()
+        val tokenRequest = if (this.configuration.resource.isEmpty()) {
+            authResponse.createTokenExchangeRequest()
+        } else {
+            authResponse.createTokenExchangeRequest(mapOf("resource" to this.configuration.resource))
+        }
 
         val authService = AuthorizationService(this.applicationContext)
         authService.performTokenRequest(tokenRequest, NoClientAuthentication.INSTANCE, callback)

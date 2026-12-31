@@ -14,14 +14,14 @@ I use additional settings from the *oidc-client-ts* library to use the following
 - Silent token renewal via iframes.
 - Logout.
 
-The SPA's OAuthClient class therefore uses additional library settings:
+The SPA's OAuthClient class therefore uses slightly different library settings to this blog's first code sample:
 
 ```typescript
 public constructor(configuration: OAuthConfiguration) {
 
     this.configuration = configuration;
 
-    const settings = {
+    const settings: UserManagerSettings = {
         authority: configuration.authority,
         client_id: configuration.clientId,
         redirect_uri: configuration.redirectUri,
@@ -35,6 +35,13 @@ public constructor(configuration: OAuthConfiguration) {
         loadUserInfo: false,
         post_logout_redirect_uri: configuration.postLogoutRedirectUri,
     };
+
+    if (config.resource) {
+        settings.resource = config.resource;
+        settings.extraTokenParams = {
+            resource: config.resource,
+        };
+    }
 
     this.userManager = new UserManager(settings);
 }

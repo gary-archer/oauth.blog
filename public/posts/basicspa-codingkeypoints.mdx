@@ -106,11 +106,10 @@ export class OAuthClient {
 
     public constructor(config: OAuthConfiguration) {
 
-        const settings = {
+        const settings: UserManagerSettings = {
             authority: config.authority,
             client_id: config.clientId,
             redirect_uri: config.redirectUri,
-            resource: config.resource,
             scope: config.scope,
             response_type: 'code',
             userStore: new WebStorageStateStore({ store: sessionStorage }),
@@ -119,6 +118,13 @@ export class OAuthClient {
             automaticSilentRenew: false,
             monitorSession: false,
         };
+
+        if (config.resource) {
+            settings.resource = config.resource;
+            settings.extraTokenParams = {
+                resource: config.resource,
+            };
+        }
 
         this.userManager = new UserManager(settings);
     }
