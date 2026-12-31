@@ -15,21 +15,19 @@ When you operate APIs and API clients they need a number of technical qualities.
 
 ### The OAuth 2.0 Authorization Framework
 
-To enable future-proof security, this blog uses OAuth 2.0 to secure APIs and clients. OAuth is a [family of specifications](https://datatracker.ietf.org/doc/html/rfc6749) for protecting data. Solutions are JSON-based and enable you to use the latest and most productive API, web and mobile technologies. A solid OAuth setup empowers developers with modern and extensible security capabilities.
+To enable future-proof security, this blog uses OAuth 2.0 to secure APIs and clients. OAuth is a [family of specifications](https://datatracker.ietf.org/doc/html/rfc6749) for protecting data in interoperable ways. OAuth should enable users to sign up and sign in to applications with the latest authentication methods. It can also extend the reach of APIs, by enabling standardized cross-organizational access.
+
+This blog showcases OAuth as a technology modernizer. Youi learn about JSON-based integrations that support the very latest web, mobile and API technologies. OAuth enables developers to externalize the lower level security, while also running a security-first setup. OAuth is a distributed architecture, though, so you need to take care over the reliability of each component within that architecture.
 
 ### The Access Token
 
-In OAuth, the *Authorization Server* manages the deeper security. The authorization server issues access tokens to API clients, which send them to APIs.
+In OAuth, the *Authorization Server* manages the deeper security. The authorization server issues access tokens to API clients, which send them to APIs. The access token is the most important feature of the OAuth authorization framework, since it provides a least privilege and short lived API message credential. 
 
-The access token is the most important feature of the OAuth authorization framework, since it provides a least privilege and short lived API message credential. Organizations should be able to scale the use of access tokens to many APIs and clients.
-
-This blog shows how to reliably integrate access tokens into application and API workflows. It also demonstrates how the access token leads to hardened developer setups, separated deployments and improved observability.
+This blog shows how to reliably integrate access tokens into application and API workflows. It also demonstrates how the access token leads to hardened developer setups, separated deployments and improved observability. Once you understand the setup aspects, you could scale the approach across many teams within an organization.
 
 ### Blog Content
 
-This blog's content follows a developer access token journey that starts with important goals and requirements. Some of these are not security related, like the desire to use modern technology. 
-
-I explain techniques to enable secure, reliable integrations with a productive developer setup. I also showcase some approaches to provide future-proof systems:
+This blog's content follows a developer access token journey that starts with important goals and requirements. Some of these are not security related, like the desire to use modern technology. I explain techniques to enable secure, reliable integrations with a productive developer setup. I also showcase some approaches to provide future-proof systems:
 
 - Coding with portability to keep future options open.
 - Designing for manageability to avoid pain points.
@@ -38,15 +36,11 @@ I explain techniques to enable secure, reliable integrations with a productive d
 
 ### Code Samples
 
-Blog posts are code-centric, where code separates technical concerns. I explain a number of [Code Samples](https://github.com/gary-archer) which I use to stay up to date with mainstream technology stacks. 
-
-My code is intentionally moderately complex, with infrastructure code that manages foundational behaviours. At a real organization, a technical goal would be a coding style that enables the valuable business logic to scale.
+Blog posts are code-centric, where modern code separates technical concerns. I explain a number of [Code Samples](https://github.com/gary-archer) which I use to stay up to date with mainstream technology stacks. My code is intentionally moderately complex, with infrastructure code to manage foundational behaviours. At a real organization, a technical goal would be a coding style that enables the valuable business logic to scale.
 
 ![repos](../images/1/repos.jpg?v=20261223)
 
-This blog's code samples use a security-first and business-like development setup, along with robust error handling and logging. I use OAuth to secure APIs and clients with access tokens, using standards-based, portable code.
-
-Any reader can run the code samples as working solutions and borrow ideas from the code. By default, I configure the example APIs and clients to use my personal cloud-hosted authorization server, or you can repoint them to your own.
+This blog's code samples use a security-first and business-like development setup, along with robust error handling and logging. I use OAuth to secure APIs and clients with access tokens, using standards-based, portable code. Any reader can run the code samples as working solutions and borrow ideas from the code. By default, I configure the example APIs and clients to use my personal cloud-hosted authorization server, or you can repoint them to your own.
 
 ### Where Are We?
 
