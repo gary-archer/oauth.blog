@@ -87,11 +87,11 @@ Next, add the API subdomain and local backend for frontend domain to your comput
 
 ### Step C: Run the SPA against a Local API
 
-To make the SPA connect to one of this blog's final APIs, first ensure that the API is running. Then use a *LOCALAPI* parameter when running the scripts described earlier:
+To make the SPA connect to one of this blog's final APIs, first ensure that the API is running. Then use a *DOCKERTOKENHANDLER* parameter when running the scripts described earlier:
 
 ```bash
-export SECRETS_FOLDER="$HOME/secrets"
-export LOCALAPI=true
+export DOCKERTOKENHANDLER=true
+export SECRETS_FOLDER="~/secrets"
 ./start.sh
 ```
 

@@ -20,20 +20,9 @@ At a higher level, there were three main requirements I wanted to meet for this 
 | Globally Equal Performance | Deploy the SPA to a content delivery network, so that web latency is roughly the same at any global location. |
 | Pure SPA Development | Web developers run with production security but work only on modern frontends, with small code bases and usability control. |
 
-### This Blog's Backend for Frontend
-
-The key technique to maintain an SPA architecture and meet all three requirements is to use API-driven cookie issuing, The *Token Handler Pattern* is such an approach, which uses the following API components to implement cookie security. These components do not need to run on development computers. They are also stateless and easy to manage, since cookies contain all state.
-
-| Component | Description |
-| --------- | ----------- |
-| OAuth Agent | A REST API that acts as a backend for frontend to simplify OAuth work for the SPA and manage a backend client credential. The BFF also issues cookies to the SPA that contain encrypted tokens. |
-| OAuth Proxy | A plugin that runs in a high-performance API gateway. During API requests the plugin decrypts cookies and forwards JWT access tokens to APIs. |
-
-This architecture requires extra moving parts. There is a learning curve to understand the deployment and its configuration settings. The reward once you get deployment working is to maintain a modern web architecture and a productive setup for all future web development.
-
 ### Backend for Frontend Solutions to Avoid
 
-There are other types of cookie issuing solutions for web applications, but they deliver suboptimal solutions since they are not tailored to an SPA's requirements. The following notes explain the two most common types:
+There are some old cookie issuing solutions for web applications, but they deliver suboptimal solutions, since they are not tailored to an SPA's requirements. The following notes explain the two most common types:
 
 - **Reverse Proxy**. Development setups and deployments use a reverse proxy that implements security. When requests for HTML files do not have a session cookie the browser is abrubtly redirected. In some implementations, fetch requests may also experience abrupt redirects. Some reverse proxies may not even support forwarding access tokens to APIs. This type of solution loses technical control.
 
@@ -41,58 +30,86 @@ There are other types of cookie issuing solutions for web applications, but they
 
 Instead, my BFF uses a separation of concerns to meet my requirements, where both the SPA and APIs retain full technical control. The frontend can reliably handle API 401 responses and use short-lived cookies, even when 401s occur for concurrent API requests.
 
-### Security Components
+### This Blog's Backend for Frontend
 
-The following diagram illustrate the overall components, where the token handler acts as an advanced reverse proxy that runs in a subdomain in the same site as the SPA's web origin. Calls from the SPA to APIs use the latest and most secure first-party cookies.
+The key technique to implement a Backend for Frontend that best serves SPAs is to use API-driven cookie issuing, The *Token Handler Pattern* is such an approach, which uses the following deployed API components to implement cookie security. These components do not need to run on development computers. They are also stateless and easy to manage, since cookies contain all state.
 
-![components](../images/210/components.jpg)
+| Component | Description |
+| --------- | ----------- |
+| OAuth Agent | A REST API that acts as a backend for frontend to simplify OAuth work for the SPA and manage a backend client credential. The BFF also issues cookies to the SPA that contain encrypted tokens. |
+| OAuth Proxy | A plugin that runs in a high-performance API gateway. During API requests the plugin decrypts cookies and forwards JWT access tokens to APIs. |
 
-I deploy the final SPA's web content as an [AWS CloudFront Distribution](https://aws.amazon.com/cloudfront/) that delivers web static content. Neither the SPA nor APIs require any cookie-related code. The API uses exactly the same code to handle requests from web, desktop and mobile clients.
+A token handler externalizes cookies and CORS logic from both web and API components, so that APIs secure requests in the same way for any type of client. You need to do some additive deployment work to run the OAuth Agent and OAuth Proxy, and deal with their configuration settings. The reward once you get deployment working is to maintain a modern web architecture and a productive setup for all future web development.
+
+### API Gateway Routes
+
+The token handler architecture is a natural extension to the <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> used by this blog's earlier code samples. The OAuth Agent is a small API that runs behind the API gateway. The OAuth Proxy is an extra API gateway plugin that executes on the gateway's web routes to APIs. The following example shows how to complete SPA gateway routes, to handle both OAuth Agent and API requests.
+
+```yaml
+routes:
+
+  - id: oauth-agent-route
+    hosts:
+      - bff.authsamples.com
+    uri: "/oauth-agent*"
+    upstream:
+      type: roundrobin
+      nodes:
+        "oauthagent:8002": 1
+    plugins:
+      proxy-rewrite:
+        regex_uri:
+          - "^/oauth-agent/*(.*)"
+          - "/$1"
+      cors:
+        allow_origins: "https://www.authsamples.com"
+        allow_methods: "HEAD,GET,POST,PUT,PATCH,DELETE"
+        allow_headers: "content-type,token-handler-version,correlation-id"
+        allow_credential: true
+        max_age: 86400
+
+  - id: api-route
+    hosts:
+      - bff.authsamples.com
+    uri: "/investments*"
+    upstream:
+      type: roundrobin
+      nodes:
+        investmentsapi:8000: 1
+    plugins:
+      proxy-rewrite:
+        regex_uri:
+          - "^/investments/*(.*)"
+          - "/$1"
+      cors:
+        allow_origins: "https://www.authsamples.com"
+        allow_methods: "HEAD,GET,POST,PUT,PATCH,DELETE"
+        allow_headers: "content-type,token-handler-version,correlation-id"
+        allow_credential: true
+        max_age: 86400
+      oauth-proxy:
+        encryption_key: $env://COOKIE_ENCRYPTION_KEY
+        cookie_name_prefix: authsamples
+```
 
 ### API Driven Cookie Issuing
 
-The final SPA calls APIs via a dedicated *bff* subdomain that runs in the same parent site as the SPA's web origin. The deployment ensures that the browser sends cookies when the SPA calls APIs. CORS restricts the use of cookies to the SPA's precise web origin. The cookie sent to APIs uses the following properties and contains an encrypted short-lived access token.
+The final SPA calls APIs via a dedicated *bff* subdomain that runs in the same parent site as the SPA's web origin. The deployment subdomains ensure that cookies are first-party, so that the browser sends them when the SPA calls APIs. CORS restricts the use of cookies to the SPA's precise web origin. The short-lived cookie sent to APIs uses the following properties and contains an encrypted access token:
 
 - HttpOnly
 - SameSite=strict
 - Secure
 - Path=/
 
-Although there is a cookie layer, the overall architecture and key behaviours of the important components (the SPA and API) remain the same as this blog's early code samples. They continue to use all of the productivity benefits that OAuth's core design enables.
-
-### Micro Frontends
-
-When you develop SPAs, multiple micro-frontends can run at different paths within a web domain, and share cookies issued by a backend for frontend. The final SPA demonstrates this approach, with a */spa* path and a *base* path expressed in its *index.html* file.
-
-```html
-<!DOCTYPE html>
-<html lang='en'>
-    <head>
-        <meta charset='utf-8'>
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <base href='/spa/'>
-        <title>OAuth Demo App</title>
-
-        <link rel='stylesheet' href='app.css'>
-    </head>
-    <body>
-        <div id='root'></div>
-
-        <script type='module' src='vendor.bundle.js'></script>
-        <script type='module' src='app.bundle.js'></script>
-    </body>
-</html>
-```
-
-I also run with the */spa* path during development, to enable the SPA under development to potentially navigate to other paths within a micro-frontend developer setup.
+Although there is a cookie layer, the overall architecture and key behaviours of the important components (the SPA and API) remain the same as this blog's early code samples. They continue to use all of the productivity benefits that OAuth's core design enables. In addition, cookies can be shared across multiple micro-frontends for the same business area, which helps to keep web code sizes manageable.
 
 ### SPA Internet URLs
 
-I use the following URLs for the deployed AWS environment. The deployment supports multiple micro-frontends, each of which can call multiple APIs with distinct path prefixes.
+I use the following URLs for the deployed AWS environment, where an [AWS CloudFront Distribution](https://aws.amazon.com/cloudfront/) delivers web static content to many global locations. I use a */spa* path prefix to demonstrate that multiple SPAs could run under the same web subdomain:
 
 | Component | Base URL |
 | --------- | -------- |
-| SPA | *https://www.authsamples.com/spa/* |
+| SPA | *https://www.authsamples.com/spa* |
 | Investments API | *https://api.authsamples.com/investments* |
 | Investments API Web Route | *https://bff.authsamples.com/investments* |
 | OAuth Agent | *https://bff.authsamples.com/oauth-agent* |
@@ -100,17 +117,17 @@ I use the following URLs for the deployed AWS environment. The deployment suppor
 
 ### Web Development Environment
 
-Even more important than deployed environments is the local development environment, since this is where most work is done. You therefore need a productive setup that helps to enable a fast time to market for web development. I designed the following URLs for local development of the final SPA. Developers run only a local web static content host, with all other components running in the AWS cloud.
+Even more important than deployed environments is the local development environment, since this is where most work is done. You therefore need a productive setup that helps to enable a fast time to market for web development. I use the following URLs for local development of the final SPA. Developers run the SPA's web static content host, with all other components running in the AWS cloud.
 
 | Component | Base URL |
 | --------- | -------- |
-| SPA | *https://www.authsamples-dev.com/spa/* |
+| SPA | *https://www.authsamples-dev.com/spa* |
 | Investments API | *https://api.authsamples.com/investments* |
 | Investments API Web Route | *https://bff.authsamples-dev.com/investments* |
 | OAuth Agent | *https://bff.authsamples-dev.com/oauth-agent* |
 | Authorization Server | *https://login.authsamples.com* |
 
-For local development URLs I used a hostname suffix of *-dev*. The *authsamples-dev.com* site represents components that run on the local computer. Yet the *bff* subdomain runs in AWS, solely to support local SPA development. For the web origin and API routes to work together, you must alias the web domain to *localhost* in your computer's hosts file:
+For local development URLs I use a hostname suffix of *-dev*. The *authsamples-dev.com* site represents components that run on the local computer. The *bff* subdomain runs in AWS, to support local SPA development. For the web origin and API routes to work together, you must alias the web domain to your computer's loopback address in the */etc/hosts* file:
 
 ```markdown
 127.0.0.1 www.authsamples-dev.com
@@ -122,34 +139,32 @@ To run the SPA during development you use a domain-based URL of *https://www.aut
 
 ### Full Stack Development Environment
 
-It gets more complicated when you need to run both the SPA and APIs locally, which you should avoid most of the time. Such a setup is possible but you need to invest in a local BFF setup and deal with port limitations. The final SPA has a full stack local deployment that uses Docker containers, where an API gateway runs on port 444. The API then runs locally on port 446:
+It gets more complicated when you need to run both the SPA and APIs locally, which you should avoid most of the time. Such a setup is possible but you need to invest in a local BFF setup and deal with port limitations. The final SPA has a full stack local deployment that uses Docker containers, where an API gateway runs on port 444:
 
 | Component | Base URL |
 | --------- | -------- |
-| SPA | *https://www.authsamples-dev.com/spa/* |
-| Investments API | *https://api.authsamples-dev.com:446/investments* |
+| SPA | *https://www.authsamples-dev.com/spa* |
+| Investments API | *https://api.authsamples-dev.com:444/investments* |
 | Investments API Web Route | *https://bfflocal.authsamples-dev.com:444/investments* |
 | OAuth Agent | *https://bfflocal.authsamples-dev.com:444/oauth-agent* |
 | Authorization Server | *https://login.authsamples.com* |
 
-Developers must then also add the *bfflocal* subdomain to the hosts file. You can then run a more complete local setup, which is useful for developers who want to focus on end-to-end API and client journeys.
+Developers must then also add the *bfflocal* subdomain to the hosts file. You can then run a more complete local setup, which is useful for people you want to run end-to-end API and client journeys.
 
 ![spa and api](../images/210/spa-and-api.jpg?v=20261223)
 
-More generally there can be reliability and productivity benefits when you invest in setups that enable development and testing together. You can decide to run some components locally from code, with other components running in deployed environments or in Docker.
+More generally, there can be reliability and productivity benefits in setups that run deployed components alongside others under development. You can plan future deployments in this manner or represent customer environments on a local computer.
 
 ### This Blog's Token Handlers
 
 For this blog, I use two types of token handler, whose code you can study:
 
-- When the SPA connects to low cost AWS lambda APIs, it uses a [Serverless Token Handler](https://github.com/gary-archer/oauth.tokenhandler.serverless) that also runs as a lambda function.
+- When the SPA connects to low cost AWS serverless APIs, it uses a [Serverless Token Handler](https://github.com/gary-archer/oauth.tokenhandler.serverless) that also runs as a serverless lambda.
 - When the SPA connects to cloud native APIs, it uses a [Cloud Native Token Handler](https://github.com/gary-archer/oauth.tokenhandler.cloudnative) that integrates with a cloud native API gateway.
-
-A token handler externalizes cookies and CORS code from both web and API components. It gives SPAs additional deployment choices. You can split a large SPA into multiple smaller apps at distinct paths. All apps then share both cookies and cross-site scripting (XSS) threats. Alternatively, you can run multiple SPAs and token handlers on distinct domains, to isolate both cookies and XSS threats. 
 
 ### Where Are We?
 
-I explained how I used URLs to design deployments for this blog's final SPA. Next, I explain this blog's final SPA, which uses cookies to call APIs, to both harden its security and to solve its usability problems.
+I explained how I used URLs to design deployments for this blog's final SPA. Next, I explain how to run this blog's final SPA locally, which uses cookies to call APIs, to both harden its security and to solve its usability problems.
 
 ### Next
 
