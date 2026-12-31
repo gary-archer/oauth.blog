@@ -33,9 +33,31 @@ The SPA no longer uses a JavaScript security library to implement OpenID Connect
 }
 ```
 
-### Entry Point
+### Micro Frontend Entry Point
 
-The SPA code begins with an *index.tsx* file that uses the base path expressed in the *index.html* file to initialize a path-based router:
+The final SPA runs as a micro-frontend at a */spa/* path, expressed in the *base* element of its *index.html* file:
+
+```html
+<!DOCTYPE html>
+<html lang='en'>
+    <head>
+        <meta charset='utf-8'>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <base href='/spa/'>
+        <title>OAuth Demo App</title>
+
+        <link rel='stylesheet' href='app.css'>
+    </head>
+    <body>
+        <div id='root'></div>
+
+        <script type='module' src='vendor.bundle.js'></script>
+        <script type='module' src='app.bundle.js'></script>
+    </body>
+</html>
+```
+
+The React app begins with an *index.tsx* file that uses the *base* path to initialize a path-based router:
 
 ```typescript
 import React, {StrictMode} from 'react';
@@ -64,7 +86,7 @@ root.render (
 
 ### Routes and Navigation
 
-The *App* component uses JSX syntax to initialize navigation routes within the base path in the SPA's *index.html* file.
+The *App* component uses JSX syntax to initialize navigation routes. The routes use relative paths within the base path. At deployment time, an operator could change the base path without needing to update the SPA's code:
 
 ```jsx
 <Routes>
