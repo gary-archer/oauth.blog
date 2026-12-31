@@ -115,7 +115,7 @@ server.listen(port, () => {
 });
 ```
 
-For APIs, I instead provide HTTPS certificates using the API gateway, and by providing certificates and key files as environment variables:
+For APIs, I instead use an API gateway to load SSL certificates and provide HTTPS URLs, The API gateway recives certificates and keys as environment variables:
 
 ```yaml
 ssls:
@@ -221,24 +221,24 @@ On macOS you instead add the root certificate(s) to the *Keychain Access* applic
 
 ![macos trust](../images/110/macos-trust.jpg?v=20240728)
 
-To trust a root CA on Ubuntu Linux I copy a file with a *.crt* extension to the system's *ca-certificates* folder, then run the command to update trusted certificate authorities:
+To trust a root CA on Ubuntu Linux I copy a file with a *.crt* extension to the system's *ca-certificates* folder. I then run the command to update trusted certificate authorities:
 
 ```bash
 sudo cp ~/trusted-ca-certs.crt /usr/local/share/ca-certificates/
 sudo update-ca-certificates
 ```
 
-You may need to split the root certificates into individual files. To manage updates and deletes, use the *-f* option of the *update-ca-certificates* command, to remove entries for older certificate files that no longer exist in the *ca-certificates* folder.
+You may need to split the root certificates into individual files. To manage updates and deletes, use the *-f* option of the *update-ca-certificates* command, which removes entries for older certificate files that no longer exist in the *ca-certificates* folder.
 
 ### Trust a Root Certificate in Browsers
 
-Browsers mostly inherit certificate trust from the operating system trust store. You therefore enable certificate trust as I explain above, though there are some browser exceptions. On Firefox, you must navigate to *Options / Privacy & Security / Certificates / View Certificates / Authorities / Import* to import a root certificate. You must also import a root CA into the browser if you run Google Chrome on Linux. When you add trust, select the option to *Trust this CA to identify websites*.
+Browsers mostly inherit certificate trust from the operating system trust store, though there are some exceptions. On Firefox, you must navigate to *Options / Privacy & Security / Certificates / View Certificates / Authorities / Import* to import a root certificate. You must also import a root CA into the browser if you run Google Chrome on Linux. When you add trust, select the option to *Trust this CA to identify websites*.
 
 ![firefox trust](../images/110/firefox-trust.jpg?v=20240728)
 
 ### Trusting a Root Certificate in Node.js APIs
 
-In the previous HTTP proxy post I used a hack to set an environment variable, so that Node.js trusts any certificate issuer:
+In the previous HTTP proxy post I set an insecure environment variable, so that Node.js trusts any certificate issuer:
 
 ```bash
 export NODE_TLS_REJECT_UNAUTHORIZED=0
@@ -268,7 +268,7 @@ Java applications, like this blog's <a href='java-spring-boot-api-overview.mdx'>
 /usr/lib/jvm/zulu-25-amd64/lib/security/cacerts
 ```
 
-Operations to manage certificates use the [keytool utility](https://www.techquintal.com/java-keytool-keystore-commands), and I use the following types of commands to add, find and remove trust for root certificates in a bundle file:
+Operations to manage certificates use the [keytool utility](https://www.techquintal.com/java-keytool-keystore-commands), and I use commands of the following form, to add, find and remove trust for root certificates in a bundle file:
 
 ```bash
 sudo "$JAVA_HOME/bin/keytool" -import -alias mitmroot -cacerts -file ~/trusted-ca-certs.crt -storepass changeit -noprompt
@@ -278,21 +278,23 @@ sudo "$JAVA_HOME/bin/keytool" -delete -alias mitmroot -cacerts -storepass change
 
 ### Trusting a Root Certificate in Electron Apps
 
-This blog provides some <a href='desktop-apps-overview.mdx'>OAuth Secured Desktop Apps</a>, which consist of two separate processes. The *main* process uses Node.js rules, and the *renderer* process uses the Chromium browser, which uses the same browser engine as the Google Chrome browser. The simplest option to support both is usually to import the root certificate into the operating system trust store.
+This blog uses Electron to provide some <a href='desktop-apps-overview.mdx'>OAuth Secured Desktop Apps</a>. Electron apps consist of two separate processes. The *main* process uses Node.js rules, and the *renderer* process uses the Chromium browser, which uses the same browser engine as the Google Chrome browser. The simplest option to enable certificate trust is to import the root certificate into the operating system trust store.
 
 ### Trusting a Root Certificate in Command Line Tools
 
 Command line tools usually use the default operating system trust store, so that these commands work once the tools trust root certificates:
 
 ```bash
-curl https://api.authsamples-dev.com:446/companies
+curl https://api.authsamples-dev.com:446/investments/companies
+
 openssl s_client -connect api.authsamples-dev.com:446
 ```
 
 When required, you can override the certificate bundle file. The OpenSSL output can provide detailed output on any trust errors.
 
 ```bash
-curl --cacert ~/trusted-ca-certs.crt https://api.authsamples-dev.com:446/companies
+curl --cacert ~/trusted-ca-certs.crt https://api.authsamples-dev.com:446/investments/companies
+
 openssl s_client -CAfile ~/trusted-ca-certs.crt -connect api.authsamples-dev.com:446
 ```
 
