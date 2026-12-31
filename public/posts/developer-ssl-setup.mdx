@@ -30,7 +30,7 @@ openssl req \
     -days 3650
 ```
 
-To ensure that subdomain are trusted when you use them in SSL connections, create an *extensions.cnf* file that references them as subject alternative names:
+To ensure that subdomains are trusted when you use them in SSL connections, create an *extensions.cnf* file that references them as subject alternative names:
 
 ```markdown
 [ server_ext ]
@@ -85,7 +85,7 @@ In total this results in the following files:
 | example.ca.key | The root CA's private key. |
 | example.ssl.crt | The SSL certificate. |
 | example.ssl.key | The SSL certificate's private key. |
-| example.ssl.p12 | The protected key and certificate, that can be used by APIs. |
+| example.ssl.p12 | The protected key and certificate, that can be used by an SSL host. |
 
 You can use an [Online Certificate Decoder](https://certlogik.com/decoder/) and paste in the *example.ssl.crt* contents to see how recipients view the server's SSL certificate:
 
