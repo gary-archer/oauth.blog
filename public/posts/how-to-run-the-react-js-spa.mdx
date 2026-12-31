@@ -96,12 +96,12 @@ Next, select one of this blog's final APIs from the below list, and follow its i
 You can now call the API using two different public URLs. Web clients call the first URL and send cookies. Other clients call the second URL and send access tokens. The API uses identical code to process both requests.
 
 ```bash
-curl -k https://bff.authsamples-dev.com/investments/companies \
+curl -k https://bfflocal.authsamples-dev.com:444/investments/companies \
     -H "origin: https://www.authsamples-dev.com" \
     -H "cookie: authsamples-at $AT_COOKIE" \
-    -H "token-handler-version: 1" \
+    -H "token-handler-version: 1"
 
-curl -k https://api.authsamples-dev.com/investments/companies \
+curl -k https://api.authsamples-dev.com:444/investments/companies \
     -H "authorization: Bearer $ACCESS_TOKEN"
 ```
 
