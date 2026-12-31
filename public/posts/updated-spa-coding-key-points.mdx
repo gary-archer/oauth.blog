@@ -25,6 +25,7 @@ public constructor(configuration: OAuthConfiguration) {
         authority: configuration.authority,
         client_id: configuration.clientId,
         redirect_uri: configuration.redirectUri,
+        resource: config.resource,
         scope: configuration.scope,
         response_type: 'code',
         userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
@@ -187,31 +188,33 @@ private async callApi(path: string, method: Method, dataToSend?: any): Promise<a
 
 ### Low Security Token Storage Options
 
-There are simpler ways to implement token refresh. For example, you can update the *oidc-client-ts* settings to include the following two settings. A background timer then attempts to refresh the access token by comparing the current time to the *expires_in* field from the token response. The time for iframe-based token refresh occurs in the background so you avoid impacting users. You can also avoid performing a token refresh if the user reloads the page or opens a new browser tab:
+There are simpler ways to implement token refresh resiliently, with good performance. The following *oidc-client-ts* settings store refresh tokens in local storage and use automatic silent renewal. A background timer then attempts to refresh the access token by comparing the current time to the *expires_in* field from the token response. The time for iframe-based token refresh occurs in the background so you avoid impacting users.
 
-```markdown
-userStore: new WebStorageStateStore({ store: localStorage }),
-automaticSilentRenew: true,
-```
+```typescript
+public constructor(configuration: OAuthConfiguration) {
 
-For best reliability, you could also store a refresh token in local storage and avoid the use of iframe-based access token refresh completely. Yet local storage is the least secure way to manage tokens in the browser, with greatest XSS threats. When you store refresh tokens in the browser, you make threats much worse, since an attacker can potentially use a refresh token to get new access tokens without needing to supply a client credential.
+    this.configuration = configuration;
 
-```json
-{
-    "app": {
-        "apiBaseUrl": "https://api.authsamples-dev.com:446"
-    },
-    "oauth": {
-        "provider":              "cognito",
-        "authority":             "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-        "clientId":              "1m4c53b8uup5qkqvdn4l0e0fb5",
-        "redirectUri":           "https://www.authsamples-dev.com/callback",
-        "postLogoutRedirectUri": "https://www.authsamples-dev.com/logoutcallback",
-        "scope":                 "openid profile https://api.authsamples.com/investments",
-        "customLogoutEndpoint":  "https://login.authsamples.com/logout"
-    }
+    const settings = {
+        authority: configuration.authority,
+        client_id: configuration.clientId,
+        redirect_uri: configuration.redirectUri,
+        resource: config.resource,
+        scope: configuration.scope,
+        response_type: 'code',
+        userStore: new WebStorageStateStore({ store: localStorage }),
+        stateStore: new WebStorageStateStore({ store: sessionStorage }),
+        silent_redirect_uri: configuration.redirectUri,
+        automaticSilentRenew: true,
+        loadUserInfo: false,
+        post_logout_redirect_uri: configuration.postLogoutRedirectUri,
+    };
+
+    this.userManager = new UserManager(settings);
 }
 ```
+
+However, local storage is the least secure way to manage tokens in the browser, with greatest XSS threats. When you store refresh tokens in the browser, you make threats much worse, since an attacker can potentially use a refresh token to get new access tokens without needing to supply a client credential. At many organizationals, storing tokens in browser storage may block the release of a new SPA for security reasons.
 
 ### The SPA OAuth Journey
 
@@ -222,7 +225,7 @@ When you implement the traditional SPA flow using only JavaScript code, you typi
 - You must then manage page reloads and multi-tab browsing, and token refresh becomes considerably more difficult.
 - You then become aware that, even with very careful code, your SPA still has security and reliability issues.
 
-Eventually, you come to realise that to solve the security, usability and reliability conditions, you need a backend component that assists the SPA with its security and also serves the SPA to ensure the best usability and reliability. You can realise such a solution with a correctly designed <a href='spa-back-end-for-front-end.mdx'>Backend for Frontend</a>, as I show later in this blog.
+Eventually, you come to realise that to solve the security, usability and reliability conditions, you need a backend component that assists the SPA with its security, to serves the SPA and provide the best usability and reliability. You can realise such a solution with a correctly designed <a href='spa-back-end-for-front-end.mdx'>Backend for Frontend</a>, as I show later in this blog.
 
 ### SPA Calls API to get User Info
 

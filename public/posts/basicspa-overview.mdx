@@ -32,6 +32,18 @@ git clone https://github.com/gary-archer/oauth.websample1
 
 ![Repo](../images/20/repo.jpg?v=20261223)
 
+### Web and API Hosting
+
+The code sample runs the SPA and API on a development computer, with production-like URLs:
+
+| Component | Base URL |
+| --------- | -------- |
+| API | https://api.authsamples-dev.com:444/investments |
+| Web Static Content Host | https://www.authsamples-dev.com |
+
+To understand the development hosting, see the <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> post. I use the OpenSSL tool to create development SSL certificates. The web static content host uses those certificates to listen on port 443, to make the SPA look like a real internet app. The API runs locally on port 8000, and a Docker API gateway provides the API's external HTTPS URL on port 444. The SPA then calls the API using HTTPS.
+
+
 ### Security Libraries
 
 The SPA and API use the following respected open source libraries:
@@ -51,26 +63,6 @@ This blog uses multiple technologies, and they are all modern and cross platform
 | API | Node.js + TypeScript | Windows / macOS / Linux |
 
 For this blog's early SPAs I use vanilla TypeScript code, to avoid the overhead of more complex web frameworks. OAuth integration in popular web frameworks can work in the same way, as I illustrate in this blog's <a href='final-spa-overview.mdx'>Final SPA</a>, which uses the same patterns in React.
-
-### Web and API Hosting
-
-In OAuth, you should separate web and API hosting, so that API developers deal with data security and web developers focus on the frontend. This separation is a key factor in reducing development responsibilities to help enable a fast time to market. In deployed systems I represent this separation with an AWS custom domain of *authsamples.com* and the following base URLs:
-
-| Component | Base URL |
-| --------- | -------- |
-| API | https://api.authsamples.com |
-| Web Static Content | https://www.authsamples.com |
-
-On a development computer, I use a *-dev* suffix for URLs to represent the local environment. I use a development web server that runs on port 443 to serve static content. I run the API on a low privilege port, at *http://localhost:8000*, and also use an API gateway to provide a domain-based URL for the API, so that consumers call the following URLs:
-
-| Component | Base URL |
-| --------- | -------- |
-| API | https://api.authsamples-dev.com:444/investments |
-| Web Static Content | https://www.authsamples-dev.com |
-
-The web static content host also applies a restrictive Content Security Policy (CSP), to protect against XSS threats. Developing with domain names encourages web developers to more fully understand browser behaviours and improve the security of their SPAs.
-
-The use of domain names requires some initial infrastructure work. Once complete, you run with the same security as production systems, which helps to ensure reliable deployments. You also have the best capabilities for testing OAuth flows on a development workstation.
 
 ### Code Sample Theme
 

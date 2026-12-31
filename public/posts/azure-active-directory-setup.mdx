@@ -1,20 +1,21 @@
 # Microsoft Entra ID SPA and API Setup
 
-The previous post provided some <a href='updated-api-coding-key-points.mdx'>API Code Details</a> for the second code sample. Next I port the second code sample to [Microsoft Entra ID](https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id) and use the same libraries in the SPA and API.
+The previous post provided some <a href='updated-api-coding-key-points.mdx'>API Code Details</a> for the second code sample. Next I port the second code sample to [Microsoft Entra ID](https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id) and achieve the same SPA and API behaviors.
 
 ### Code Sample Goal
 
-This code sample is to demonstrate writing portable OAuth code, to run the <a href='improved-spa-code-sample-overview.mdx'>Updated SPA and API Code Sample</a> in Entra ID. It highlights how to use standards-based security libraries even when you run into an authorization server that departs from OAuth standards and uses vendor-specific logic.
+The goal of the code sample is to demonstrate portable OAuth code, to run the <a href='improved-spa-code-sample-overview.mdx'>Updated SPA and API Code Sample</a> in Entra ID. It highlights how to use standards-based security libraries even when you run into an authorization server that departs from OAuth standards and uses vendor-specific logic.
 
 ### Entra ID Integration
 
-To integrate with Entra ID, I should only need to update the SPA and API configuration settings:
+To switch the authorization server from AWS Cognito to Entra ID, I should need zero or minimal vendor-specific code. The main change should be to simply update the SPA and API configuration settings. The Entra ID integration therefore focuses on switching authorization servers and managing the following aspects.
 
 | Area | Description |
 | ---- | ----------- |
-| Authorization Server Integration | The SPA and API integrate with Entra ID and this post explains the authorization server settings. |
-| Same Security Libraries | I use the same open source standards-based libraries and the same main application code. |
-| Minor Vendor Differences | I minimize the impact of any vendor-specific code required by either AWS Cognito or Microsoft Entra ID. |
+| Authorization Server Integration | The SPA and API settings must be configured in the Entra ID authorization server. |
+| Portable Security | I use the same open source standards-based libraries and main application code as for earlier code samples. |
+
+To get a working system you would need to follow the steps in this post for your own Microsoft account and then reconfigure the apps. The configuration is a little complex though, due to my requirement to issue custom claims to access tokens.
 
 ### Code Download
 
@@ -26,26 +27,20 @@ git clone https://github.com/gary-archer/oauth.websample.entraid
 
 ![repo](../images/190/repo.jpg)
 
-### Local Computer Hosting
+### Web and API Hosting
 
-In this post I explain some setup details for the Entra ID authorization server. The SPA and API run at the following URLs:
+The code sample runs the SPA and API on a development computer, with production-like URLs:
 
-| Component | URL |
-| --------- | --- |
-| API | *https://api.authsamples-dev.com:446* |
-| SPA | *https://www.authsamples-dev.com* |
+| Component | Base URL |
+| --------- | -------- |
+| API | https://api.authsamples-dev.com:444/investments |
+| Web Static Content Host | https://www.authsamples-dev.com |
 
-To get a working system you would need to follow the steps in this post for your own Microsoft account and then reconfigure the apps. The configuration is a little complex though, due to my requirement to issue custom claims to access tokens.
+To understand the development hosting, see the <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> post. I use the OpenSSL tool to create development SSL certificates. The web static content host uses those certificates to listen on port 443, to make the SPA look like a real internet app. The API runs locally on port 8000, and a Docker API gateway provides the API's external HTTPS URL on port 444. The SPA then calls the API using HTTPS.
 
-### Step 1. Azure Sign Up
+### Step 1. Create an Entra ID Tenant
 
-I used the [Azure Free Trial](https://azure.microsoft.com/en-gb/free/) offer and signed up for a developer account:
-
-![azure trial](../images/190/azure-trial.jpg)
-
-### Step 2. Log in to the Entra ID Portal
-
-After email confirmation I visited [https://entra.microsoft.com](https://entra.microsoft.com) to use a directory whose domain name is based on my registration email:
+If required, sign up for a free [Azure developer account](https://azure.microsoft.com/en-gb/pricing/purchase-options/azure-account). Then log in to the Azure portal to view your Entra ID tenant. In the following screenshot, I received a primary domain generated from my email address:
 
 ![azure directory](../images/190/azure-directory.jpg)
 
@@ -57,7 +52,7 @@ The *OpenID Connect Discovery Endpoint* for my developer account is therefore at
 
 - [https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/v2.0/.well-known/openid-configuration](https://login.microsoftonline.com/7f071fbc-8bf2-4e61-bb48-dabd8e2f5b5a/v2.0/.well-known/openid-configuration)
 
-### Step 3. Configure Test User Accounts
+### Step 2. Create Test User Accounts
 
 Next I navigated to *Users* and created the two users for testing to match those in the previous code sample:
 
@@ -72,7 +67,7 @@ I assigned each user *First name* and *Last name* fields. The *Object ID* field 
 
 ![built in user attributes](../images/190/built-in-user-attributes.jpg)
 
-I then did an initial login for each user with the following steps in a new incognito browser window. Entra ID requires each user to use multi-factor authentication (MFA). I used the Google authenticator app on my mobile device as a second factor.
+Once the SPA is up and running, you can run an initial login for each user from a new incognito browser window. Entra ID requires each user to use multi-factor authentication (MFA), so I used one of the supported authenticator mobile apps as a second factor.
 
 - In the Entra ID Portal, reset the user's password to get a temporary one.
 - Login to the SPA and reset the password when prompted.
@@ -83,13 +78,13 @@ I then did an initial login for each user with the following steps in a new inco
 
 On all subsequent logins I only enter the username and password, until I am again prompted for a new one-time-code from the authenticator app.
 
-### Step 4. Register an OAuth Client for the API
+### Step 3. Register an OAuth Resource Server
 
-My SPA client uses scopes and in Entra ID you create scopes within an OAuth client. Since scopes are an API concern that should be shareable across multiple clients I created an API client called *BasicAPI*, without selecting a platform. I use this client to represent a logical collection of one or more APIs for an *investments* business area. Access tokens later use the below *Client ID* in their *audience* claim:
+My SPA client uses scopes and in Entra ID you create scopes within an OAuth client. Since scopes are an API concern that should be shareable across multiple clients I created an API app registraton called *BasicAPI*, without selecting a platform. I use the app registration to represent a logical collection of one or more APIs for an *investments* business area. Access tokens later use the below *Client ID* in their *audience* claim:
 
 ![api client](../images/190/api-client.jpg)
 
-The API client registration defines scopes. I navigated to *Expose an API* and created a custom scope called *investments*:
+The API app registration defines scopes. I navigated to *Expose an API* and created a custom scope called *investments*:
 
 ![api custom scope](../images/190/api-custom-scope.jpg)
 
@@ -101,7 +96,7 @@ Next, I created a client secret which the API uses when it connects to Microsoft
 
 ![api client secret](../images/190/api-client-secret.jpg)
 
-### Step 5. Register an OAuth Client for the SPA
+### Step 4. Register an OAuth Client for the SPA
 
 Under *Applications / App Registrations*, I selected *New Registration* and added a client called *BasicSPA*, selecting the *Single Page Application* platform type.
 
@@ -111,9 +106,9 @@ Next, I navigated to *API Permissions*, selected *Add a permission / My APIs* an
 
 ![spa permissions](../images/190/spa-permissions.jpg)
 
-### Step 6. Populate Custom User Attributes
+### Step 5. Populate Custom User Attributes
 
-Next I defined two custom attributes to store against user accounts in the identity data, to match the setup from the <a href='user-data.mdx'>User Data</a> post. Once populated against user accounts, these attributes are included in access tokens issued to the SPA client:
+Next, I defined two custom attributes to store against user accounts in the identity data, to match the setup from the <a href='user-data.mdx'>User Data</a> post. Once populated against user accounts, these attributes are included in access tokens issued to the SPA client:
 
 | User Attribute | Description |
 | -------------- | ----------- |
@@ -128,7 +123,7 @@ Populating these values for my two test user accounts was convoluted and took me
 
 ![app registrations](../images/190/app-registrations.jpg)
 
-Entra ID automatically creates the extensions app and stores custom user attributes there. The *UserAdmin* app is a backend client with which I can administer user accounts. Therefore I granted it *User.ReadWriteAll* application permissions (not delegated permissions). To populate the values for my two test user accounts I had to write some client code to call the Graph API. I did this as a bash script that uses the [jq](https://github.com/jqlang/jq) tool. The code sample repository contains the script:
+Entra ID automatically creates the extensions app and stores custom user attributes there. The *UserAdmin* app is a backend client with which I can administer user accounts. Therefore I granted it *User.ReadWriteAll* application permissions (not delegated permissions). To populate the values for my two test user accounts I had to write some script to call the Graph API, which you can find in the code sample repository at the following location:
 
 - [utils/populate_custom_user_attributes.sh](https://github.com/gary-archer/oauth.websample.entraid/blob/master/utils/populate-custom-user-attributes.sh)
 
@@ -137,7 +132,7 @@ My two custom user attributes are extension attributes with the following full t
 - extension_32ee1b779fea4ee2be2dcaf30f23d83a_manager_id
 - extension_32ee1b779fea4ee2be2dcaf30f23d83a_role
 
-### Step 7. Issue Custom Access Token Claims
+### Step 6. Issue Custom Access Token Claims
 
 To customise access tokens you edit the API client registration, starting by selecting the following link:
 
@@ -147,17 +142,17 @@ A *Single Sign On* tab is then available from which you can select *Attributes &
 
 ![directory schema extensions](../images/190/directory-schema-extensions.jpg)
 
-### Step 8. View the Code Sample
+### Step 7. View the Code Sample
 
-Open the code sample folder and view the code layout. Locate the configuration files containing OAuth settings used by the UI and API:
+Open the code sample folder and view the code layout. Locate the configuration files named *spa.config.json* and *api.config.json*, which contain the OAuth settings that the SPA and API use:
 
 <div className='smallimage'>
     <img src='../images/190/code-layout.jpg?v=20260620' alt='code layout' />
 </div>
 
-### Step 9. Update SPA Configuration
+### Step 8. Update SPA Configuration
 
-For the SPA's *spa.config.json* file, update both the *Tenant ID* and the SPA's *Client ID* to match your value:
+For the SPA's *spa.config.json* file, update the *Tenant ID* in the *authority* field to match your value. Also set the *clientId* to that of the SPA's app registration':
 
 ```json
 {
@@ -174,19 +169,14 @@ For the SPA's *spa.config.json* file, update both the *Tenant ID* and the SPA's 
 }
 ```
 
-### Step 10. Update API Configuration
+### Step 9. Update API Configuration
 
-For the API's *api.config.json* file, update the *Tenant ID*, *Audience* and *Client ID* values to match your values:
+For the API's *api.config.json* file, update the *Tenant ID* in Microsoft URLs to match your value. Also set the *audience* and *clientId* to that of the API's app registration:
 
 ```json
 {
     "api": {
         "port": 446,
-        "sslCertificateFileName": "../certs/authsamples-dev.ssl.p12",
-        "sslCertificatePassword": "Password1",
-        "trustedOrigins": [
-            "https://www.authsamples-dev.com"
-        ],
         "useProxy": false,
         "proxyUrl": "http://127.0.0.1:8888"
     },
@@ -207,15 +197,15 @@ For the API's *api.config.json* file, update the *Tenant ID*, *Audience* and *Cl
 }
 ```
 
-### Step 11. Build and Run the SPA and API
+### Step 10. Build and Run the SPA and API
 
-Next, run the following script, which does not require administrator privileges, to run the SPA on port 443. The default browser then runs at *https://www.authsamples-dev.com*. The SPA redirects to Entra ID and you can sign in with one of the test user accounts.
+Finally, run the start script, which requires only normal user privileges. The script first runs a Docker API gateway. The SPA then runs at *https://www.authsamples-dev.com* and the API gateway exposes the API at *https://api.authsamples-dev.com:444/investments*. You can sign in to the SPA, which redirects to Entra ID, where you can sign in with a test user account.
 
 ```bash
 ./start.sh
 ```
 
-With the correct configuration, login completes successfully and you can run the same SPA and API that I previously ran against AWS Cognito. There are some minor OAuth differences but both apps use essentially the same code.
+With the correct configuration, login completes successfully and you can run the same SPA and API that I previously ran against AWS Cognito. There are some minor OAuth differences, but both apps use essentially the same code.
 
 ### Where Are We?
 

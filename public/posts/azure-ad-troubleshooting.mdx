@@ -40,7 +40,7 @@ When I first integrated with Entra ID I ran into a problem where the access toke
 
 ![original access token](../images/200/original-access-token.jpg)
 
-After some research it turned out that this format of access token should only be received by Microsoft's APIs. This form of access token is used heavily to secure Azure resources during Azure infrastructure deployments. This access token type always fails standards-based validation for your own APIs. To resolve my problem, I needed to use the second type of access token below:
+After some research it turned out that this format of access token should only be received by Microsoft's APIs. This form of access token is widely used to secure Azure resources during Azure infrastructure deployments. This access token type always fails standards-based validation for your own APIs. To resolve my problem, I needed to use the second type of access token below:
 
 | Access Token Type | Description |
 | ----------------- | ----------- |
@@ -55,7 +55,7 @@ The access token contains a couple of technical user identifiers. The *oid* clai
 
 ### 5. SPA OpenID Connect Configuration Changes
 
-Entra ID uses Microsoft Graph as the OpenID Connect userinfo endpoint. Yet Graph requires access tokens with a *nonce* in the JWT header, so the SPA's access token cannot be sent to get userinfo in the standard way. In the SPA's *oidc-client-ts* configuration I set *loadUserInfo=false* and the SPA gets user info by routing the request via its API, as explained shortly.
+Entra ID uses Microsoft Graph as the OpenID Connect userinfo endpoint. Yet Graph requires access tokens with a *nonce* in the JWT header, so the SPA's access token cannot be sent to get userinfo in the standard way. In the SPA's *oidc-client-ts* configuration I therefore set *loadUserInfo=false* and the SPA gets user info by routing the request via its API, as explained shortly.
 
 ```typescript
 export class OAuthClient {
@@ -86,7 +86,7 @@ export class OAuthClient {
 
 ### 6. Built-In v Custom Scopes
 
-It is common in OAuth for a client to request a mix of OpenID Connect and custom scopes. Yet since the SPA gets user info via its API I configured only the *openid* built-in scope, so that the SPA receives an ID token. If a client uses a mix of built-in and custom scopes, Entra ID omits built-in scopes from the access tokens it issues.
+It is common in OAuth for a client to request a mix of built-in OpenID Connect scopes and custom scopes. Since the SPA gets user info via its API, I configured only the *openid* built-in scope, so that the SPA receives an ID token. If a client also adds a *profile* scope, Entra ID omits that scope, and any *profile* claims, from the access tokens it issues.
 
 ```json
 {
@@ -105,7 +105,7 @@ It is common in OAuth for a client to request a mix of OpenID Connect and custom
 
 ### 7. User Info Flow
 
-The SPA downloads personal data from the OpenID Connect userinfo endpoint, which uses Microsoft Graph. When using Entra ID, Graph is considered to be an Azure infrastructure resource. To access Graph, you must get a Graph access token. Therefore I use the [On Behalf Of Flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-on-behalf-of-flow) to swap the SPA's access token for a Graph access token. However, that flow requires a client credential, and you cannot safely store one in an SPA. 
+The SPA downloads personal data from the OpenID Connect userinfo endpoint, which uses Microsoft Graph, an Azure infrastructure resource. To access Graph, you must get a Graph access token. Therefore I use the [On Behalf Of Flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-on-behalf-of-flow) to swap the SPA's access token for a Graph access token. However, that flow requires a client credential, and you cannot safely store one in an SPA. 
 
 Therefore, the SPA must route its Graph userinfo request via an API. The SPA calls the first URL below. The API performs the token exchange request and sends the Graph access token to the second URL to get userinfo. The API returns the resulting userinfo to the SPA:
 
@@ -163,6 +163,8 @@ private async getGraphAccessToken(accessToken: string): Promise<string> {
 }
 ```
 
+A superior option to get Graph userinfo from an SPA would be to route requests via an API gateway instead of your API code. The gateway route could run a custom API gateway plugin that exchanges the incoming access token and then calls Graph with the exchanged access token. Using the API gateway would simplify the API code and keep it standards-based.
+
 ### 8. Iframe Token Renewal
 
 The SPA uses almost identical code to the previous code sample, which used AWS Cognito as the default authorization server. The *oidc-client-ts* library continues to perform the security work in a portable manner, as described in these earlier blog posts:
@@ -174,19 +176,15 @@ Entra ID correctly supports the traditional iframe-based silent token renewal so
 
 ![iframe token renewal](../images/200/iframe-token-renewal.jpg?v=20260706)
 
-This flow is no longer reliable in all browsers though. Some browsers, like Safari with default settings, refuse to send third-party SSO cookies from an iframe.
+Since the SPA uses in-memory access token storage, multiple actions, like opening a new tab / window, or reloading the current page, all result in a silent token renewal request on a hidden iframe. This flow is no longer reliable due to browser cookie restrictions. Most browsers, with default settings, will refuse to send third-party SSO cookies from an iframe.
 
-### 9. Multi-Tab Browsing
-
-Since the SPA uses in-memory token storage, opening a new tab / window, or reloading the current page, also runs a silent token renewal request on a hidden iframe. This may still work fairly well in some browsers, though there is a noticeable pause if a second or so until the SPA receives the iframe response.
-
-### 10. Multi-Tab Logout
+### 9. Multi-Tab Logout
 
 Entra ID supports RP-initiated logout in the standard way, so I use the *oidc-client-ts* implementation to send an end session request. The SPA also continues to implement multi-tab logout by listening for updates to local storage from other browser tabs.
 
-### 11. Extensible API Claims
+### 10. Extensible API Claims
 
-The API follows this blog's <a href='api-authorization-design.mdx'>API Authorization Behaviour</a> and uses some values for authorization that are not contained in the Entra ID access token. These are included in the *ClaimsPrincipal* object injected into the API's business logic. The earlier <a href='updated-api-coding-key-points.mdx'>API Code Details</a> blog post explained the details.
+The API follows this blog's <a href='api-authorization-design.mdx'>API Authorization Behaviour</a> and uses some values for authorization that are not contained in the Entra ID access token. These are included in the *ClaimsPrincipal* object injected into the API's business logic. The earlier <a href='updated-api-coding-key-points.mdx'>API Code Details</a> blog post explained the techniques to customize the claims principal.
 
 ### Where Are We?
 

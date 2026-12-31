@@ -44,12 +44,12 @@ public async getCompanyTransactions(id: number): Promise<CompanyTransactions> {
 }
 ```
 
-The sample's business logic uses both a *role* claim from the access token and a *regions* claim that is meant to represent a finer grained permission that is not issued to the access token:
+The sample's business authorization logic uses both a *role* claim from the access token, and a *regions* attribute that represents a finer grained permission not issued to the access token:
 
 ```typescript
 private isUserAuthorizedForCompany(company: Company): boolean {
 
-    const role = ClaimsReader.getStringClaim(this.claims.jwt, 'role');
+    const role = ClaimsReader.getStringClaim(this.claims.getJwt(), 'role');
     if (role === 'admin') {
         return true;
     }
@@ -58,53 +58,57 @@ private isUserAuthorizedForCompany(company: Company): boolean {
         return false;
     }
 
-    const found = this.claims.extra.regions.find((c) => c === company.region);
+    const found = this.claims.getExtraData().regions.find((c) => c === company.region);
     return !!found;
 }
 ```
 
 ### OAuth Middleware Customisation
 
-The API's customised claims include additional fine-grained authorization values:
+The API's customised *ClaimsPrincipal* includes additional fine-grained authorization values:
 
 ```typescript
 export class ClaimsPrincipal {
 
-    private jwtClaims: JWTPayload;
-    private extraClaims: ExtraClaims;
+    private jwt: JWTPayload;
+    private extraData: ExtraAuthorizationData;
 
-    public constructor(jwtClaims: JWTPayload, extraClaims: ExtraClaims) {
-        this.jwtClaims = jwtClaims;
-        this.extraClaims = extraClaims;
+    public constructor(jwtClaims: JWTPayload, extraClaims: ExtraAuthorizationData) {
+        this.jwt = jwtClaims;
+        this.extraData = extraClaims;
+    }
+
+    public getJwt(): JWTPayload {
+        return this.jwt;
+    }
+
+    public getExtraData(): ExtraAuthorizationData {
+        return this.extraData;
     }
 }
 ```
 
-The API receives its business user identity in the access token. This is a *manager_id* to represent a user who manages investments. The API uses a mock implementation to get extra claims from its own data, to show the approach:
+The API receives its business user identity in the access token. This is a *manager_id* to represent a user who manages investments. The API uses a mock implementation to use the *manager_id* access token claim to look up extra attributes from its own data:
 
 ```typescript
-export class ExtraClaimsProvider {
+export class ExtraAuthorizationDataProvider {
 
-    public async lookupExtraClaims(jwtClaims: JWTPayload): Promise<ExtraClaims> {
+    public async get(jwtClaims: JWTPayload): Promise<ExtraAuthorizationData> {
 
         const managerId = ClaimsReader.getStringClaim(jwtClaims, 'manager_id');
         if (managerId === '20116') {
 
-            return new ExtraClaims('Global Manager', ['Europe', 'USA', 'Asia']);
-
-        } else if (managerId == '10345') {
-
-            return new ExtraClaims('Regional Manager', ['USA']);
+            return ExtraAuthorizationData.create('Global Manager', ['Europe', 'USA', 'Asia']);
 
         } else {
 
-            return new ExtraClaims('', []);
+            return ExtraAuthorizationData.create('Regional Manager', ['USA']);
         }
     }
 }
 ```
 
-An *OAuthFilter* object does the main work to set up a useful claims principal:
+An *OAuthFilter* object does the work to create a useful claims principal, with both access token claims and extra authorization attributes:
 
 ```typescript
 public async authorizeRequestAndGetClaims(request: Request): Promise<ClaimsPrincipal> {
@@ -117,23 +121,21 @@ public async authorizeRequestAndGetClaims(request: Request): Promise<ClaimsPrinc
     const tokenClaims = await this.accessTokenValidator.execute(accessToken);
 
     const accessTokenHash = createHash('sha256').update(accessToken).digest('hex');
-    let extraClaims = await this.cache.getItem(accessTokenHash);
-    if (extraClaims) {
-        return new ClaimsPrincipal(tokenClaims, extraClaims);
+    let extraData = this.cache.getUserAttributes(accessTokenHash);
+    if (extraData) {
+        return new ClaimsPrincipal(tokenClaims, extraData);
     }
 
-    extraClaims = await this.extraClaimsProvider.lookupExtraClaims(tokenClaims);
-
-    await this.cache.setItem(accessTokenHash, extraClaims, tokenClaims.exp!);
-
-    return new ClaimsPrincipal(tokenClaims, extraClaims);
+    extraData = await this.authorizationDataProvider.get(tokenClaims);
+    this.cache.setUserAttributes(accessTokenHash, extraData, tokenClaims.exp || 0);
+    return new ClaimsPrincipal(tokenClaims, extraData);
 }
 ```
 
-When a token is first received, the API caches extra claims using the [Node Memory Cache](https://github.com/mpneuried/nodecache). The code sets a time-to-live that does not exceed the access token's *exp* (expiry) claim:
+When a token is first received, the API caches extra attributes using the [Node Memory Cache](https://github.com/mpneuried/nodecache). The code sets a time-to-live that does not exceed the access token's *exp* (expiry) claim:
 
 ```typescript
-public addClaimsForToken(accessTokenHash: string, claims: ExtraClaims, expiry: number): void {
+public setUserAttributes(accessTokenHash: string, data: ExtraAuthorizationData, expiry: number): void {
 
     const epochSeconds = Math.floor((new Date() as any) / 1000);
     let secondsToCache = expiry - epochSeconds;
@@ -143,8 +145,8 @@ public addClaimsForToken(accessTokenHash: string, claims: ExtraClaims, expiry: n
             secondsToCache = this.defaultTimeToLiveSeconds;
         }
 
-        console.debug(`Adding item to cache for ${secondsToCache} seconds (hash: ${accessTokenHash})`);
-        this.cache.set(accessTokenHash, claims, secondsToCache);
+        console.debug(`Adding entry to cache for ${secondsToCache} seconds (hash: ${accessTokenHash})`);
+        this.cache.set(accessTokenHash, data, secondsToCache);
     }
 }
 ```
@@ -152,19 +154,19 @@ public addClaimsForToken(accessTokenHash: string, claims: ExtraClaims, expiry: n
 When the API receives the same access token on subsequent API requests, it immediately retrieves cached claims.
 
 ```typescript
-public getClaimsForToken(accessTokenHash: string): ExtraClaims | null {
+public getUserAttributes(accessTokenHash: string): ExtraAuthorizationData | null {
 
-    const claims = this.cache.get<ExtraClaims>(accessTokenHash);
-    if (!claims) {
+    const data = this.cache.get<ExtraAuthorizationData>(accessTokenHash);
+    if (!data) {
         return null;
     }
 
-    console.debug(`Found existing item in cache (hash: ${accessTokenHash})`);
-    return claims;
+    console.debug(`Found existing entry in cache (hash: ${accessTokenHash})`);
+    return data;
 }
 ```
 
-This mechanism can be useful in some types of mature systems, that need to authorize using user attributes from both the authorization server and business data. It avoids the need to frequently add business user attributes to the authorization server.
+This mechanism can be useful when API authorization needs user attributes from both the authorization server and business data. API developers can manage volatile authorization attributes, while an identity team manages stable user attributes in the authorization server.
 
 ### User Info
 

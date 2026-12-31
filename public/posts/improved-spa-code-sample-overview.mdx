@@ -18,7 +18,7 @@ The updated SPA and API code sample has the following additional behaviours, to 
 | Multi Tab Browsing | The token renewal solution should enable multi tab-browsing without noticeable user impact. |
 | Logout | The SPA implements a basic form of logout, including logout across multiple browser tabs. |
 
-### Step 1. Code Download
+### Step 1. Download the Code
 
 Clone the GitHub repository and browse the README. Make sure your local computer has the prerequisites tools and perform any required administrator setup.
 
@@ -28,7 +28,18 @@ git clone https://github.com/gary-archer/oauth.websample2
 
 ![repo](../images/170/repo.jpg)
 
-### Step 2. View the Code Layout
+### Step 2. Understand Web and API Hosting
+
+The code sample runs the SPA and API on a development computer, with production-like URLs:
+
+| Component | Base URL |
+| --------- | -------- |
+| API | https://api.authsamples-dev.com:444/investments |
+| Web Static Content Host | https://www.authsamples-dev.com |
+
+To understand the development hosting, see the <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> post. I use the OpenSSL tool to create development SSL certificates. The web static content host uses those certificates to listen on port 443, to make the SPA look like a real internet app. The API runs locally on port 8000, and a Docker API gateway provides the API's external HTTPS URL on port 444. The SPA then calls the API using HTTPS.
+
+### Step 3. View the Code Layout
 
 The SPA uses the same components as the initial code sample, with SPA code that runs in the browser and an API backend.
 
@@ -36,20 +47,20 @@ The SPA uses the same components as the initial code sample, with SPA code that 
     <img src='../images/170/code-layout.jpg?v=20260620' alt='code layout' />
 </div>
 
-### Step 3. Updated OAuth Client
+### Step 4. View the Updated Client
 
-In the AWS Cognito authorization server, I added an *investments* scope and assigned it to the SPA. I also registered a *Post Logout Redirect URI* to enable the SPA to run an OpenID Connect RP Initiated Logout.
+In the AWS Cognito authorization server, I copied the original SPA client and added a *Post Logout Redirect URI*, to enable the SPA to run an OpenID Connect RP Initiated Logout.
 
 ![OAuth client](../images/170/oauth-client.jpg)
 
-### Step 4. View Updated Configuration
+### Step 5. View the Updated Configuration
 
-The SPA's configuration reflects the updated authorization server settings:
+The SPA's configuration, in the *spa.config.json* file, reflects the new logout behaviour:
 
 ```json
 {
     "app": {
-        "apiBaseUrl": "https://api.authsamples-dev.com:446"
+        "apiBaseUrl": "https://api.authsamples-dev.com:444/investments"
     },
     "oauth": {
         "provider":              "cognito",
@@ -57,23 +68,19 @@ The SPA's configuration reflects the updated authorization server settings:
         "clientId":              "1m4c53b8uup5qkqvdn4l0e0fb5",
         "redirectUri":           "https://www.authsamples-dev.com/callback",
         "postLogoutRedirectUri": "https://www.authsamples-dev.com/logoutcallback",
+        "resource":              "https://api.authsamples.com",
         "scope":                 "openid profile email https://api.authsamples.com/investments",
         "customLogoutEndpoint":  "https://login.authsamples.com/logout"
     }
 }
 ```
 
-The API configuration is also updated, to require the *investments* scope:
+The API's configuration, in the *api.config.json* file, is the same as the original code sample:
 
 ```json
 {
     "api": {
-        "port": 446,
-        "sslCertificateFileName": "../certs/authsamples-dev.ssl.p12",
-        "sslCertificatePassword": "Password1",
-        "trustedOrigins": [
-            "https://www.authsamples-dev.com"
-        ],
+        "port": 8000,
         "useProxy": false,
         "proxyUrl": "http://127.0.0.1:8888"
     },
@@ -81,16 +88,16 @@ The API configuration is also updated, to require the *investments* scope:
         "jwksEndpoint":     "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json",
         "userInfoEndpoint": "https://login.authsamples.com/oauth2/userInfo",
         "issuer":           "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-        "audience":         "",
+        "audience":         "https://api.authsamples.com",
         "algorithm":        "RS256",
         "scope":            "https://api.authsamples.com/investments"
     }
 }
 ```
 
-### Step 5. Run the SPA and API
+### Step 6. Run the SPA and API
 
-Next, run the start script, which does not require administrator privileges. The SPA then runs at *https://www.authsamples-dev.com* and the API runs at *https://api.authsamples-dev.com:446*.
+Next, run the start script, which requires only normal user privileges. The script first runs a Docker API gateway. The SPA then runs at *https://www.authsamples-dev.com* and the API gateway exposes the API at *https://api.authsamples-dev.com:444/investments*.
 
 ```bash
 ./start.sh
@@ -100,11 +107,11 @@ The SPA terminal window builds JavaScript bundles and serves them using a develo
 
 ![spa build](../images/170/spa-build.jpg?v=20261205)
 
-The API terminal window listens for requests from the SPA on port 446:
+The API terminal window runs the API on a low privilege port of 8000:
 
 ![api build](../images/170/api-build.jpg?v=20251230)
 
-### Step 6. Test Logins with Multiple User Accounts
+### Step 7. Test Logins with Multiple User Accounts
 
 Continue to use the following AWS Cognito test account to sign in to the SPA:
 
@@ -115,12 +122,6 @@ You can also use a second test account with higher privileges, which gets access
 
 - User = *guestadmin`@`example.com*
 - Password = *GuestPassword1*
-
-### Step 7. View Updated Access Tokens
-
-After login, the SPA receives an updated access token, which contains an *investments* scope and custom claims for *manager_id* and *role*. The <a href='oauth-infrastructure-setup.mdx'>Authorization Server Configuration</a> post explains how the authorization server resolves these claim values.
-
-![token scopes and claims](../images/170/token-scopes-and-claims.jpg)
 
 ### Step 8. API uses Claims Based Authorization
 
@@ -208,7 +209,7 @@ The updated code sample implements the traditional SPA token renewal flow, where
 
 Although the SPA's code implements the renewal flow correctly, every iframe token renewal fails, since AWS Cognito cookies do not support this flow. The user experiences an OpenID Connect redirect whenever the access token expires or the user refreshes the page. With third-party cookie deprecation, that is the expected future behaviour, and I say more about it in the <a href='user-sessions-and-token-renewal.mdx'>Iframe Access Token Renewal</a> post.
 
-### Step 12. Logout
+### Step 12. Test Multi-Tab Logout
 
 The SPA also implements logout functionality. The SPA removes its own tokens, then redirects to the authorization server, sending the SSO cookie. The authorization server expires the SSO cookie to end the user's session, then redirects the browser back to its *Post Logout Redirect URI*, which renders the following view:
 
