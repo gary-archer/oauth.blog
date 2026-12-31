@@ -50,7 +50,7 @@ A client with an access token that contains only a *sales* scope can never succe
 
 You cannot use scopes for dynamic purposes, such as different scope values per user. Aim to keep scopes fairly high level. In this blog I use a fictional *investments* scope and frontend clients need access tokens with this scope to call endpoints of my example APIs. Creating too many scopes too early can cause productivity problems, like needing to frequently update clients with new scopes or write access token versioning code in APIs. I would only add new scopes for high privilege operations or to extend APIs to new business areas.
 
-You don't usually need many scopes since you use claims for most authorization. Yet you should design scopes in terms of end-to-end flows. If multiple APIs call each other, they should each validate an access token and implement business authorization. When a user is present, each API should receive the user identity and its required scopes and claims in its access token. The source API can send its current access token or use OAuth token exchange to get a new one from the authorization server with different scopes. 
+You don't usually need many scopes since you use claims for most authorization. Yet you should design scopes in terms of end-to-end flows. If multiple APIs call each other, they should each validate an access token and implement business authorization. When a user is present, each API should receive the user identity and its required scopes and claims in its access token. The source API can send its current access token or use OAuth token exchange to get a new one from the authorization server, with different scopes and claims. 
 
 ### OpenID Connect Scopes
 
@@ -66,7 +66,9 @@ The OpenID Connect scopes show how you can restrict a client's access to fields 
 
 ### Audience Restrictions
 
-An API should require its own identity to be present in the audience (aud) claim of the access token. This claim can be either a string or an array. You can use audience restrictions in conjunction with scopes to enable or prevent access token sharing. You can set the audience(s) of an access token to match one exact API, multiple exact APIs, or use the same logical name in a set of related APIs.
+OAuth clients can be assigned a set of API audience values, and each API should require its own identity to be present in the audience (aud) claim of the access token. The audience claim is a logical identifier for a family of one or more related APIs. This blog uses an audience of *https://api.authsamples.com* and I would use the same value for all stages of a deployment pipeline. 
+
+You can use audience restrictions in conjunction with scopes to enable or prevent access token sharing. By default, I use the audience claim to allow fairly wide access across a set of related APIs. I then use scopes to set security boundaries based on data sensitivity. I do not change either audience or scopes if I split a large API into multiple APIs for code size reasons.
 
 ### Step 3: Claims
 
@@ -108,47 +110,47 @@ When I first wrote this blog, the AWS Cognito authorization server did not suppo
 
 ```typescript
 export class ClaimsPrincipal {
-    public jwtClaims: JWTPayload;
-    public extraClaims: ExtraClaims;
+    public jwt: JWTPayload;
+    public extraData: ExtraAuthorizationData;
 }
 ```
 
-This type of claims object can also be useful in larger systems, when dealing with multiple user records. The *jwtClaims* could contain core user attributes from the authorization server's user account records. The *extraClaims* could contain volatile product specific user attributes, stored in user records within the business data.
+This type of claims object can also be useful in larger systems, when dealing with multiple user records. The *jwt* claims could contain core user attributes from the authorization server's user account records. The *extraData* could contain volatile product specific user attributes, stored in user records within the business data.
 
-API business logic can use both types of claims in the same way. Understand though that the *jwtClaims* are the true claims, which the authorization server asserts when it cryptographically signs access tokens. When possible, always issue core identity attributes that identify users to access tokens, so that APIs receive that data in a cryptographically verifiable format.
+API business logic then has convenient access to both types of attributes. Understand, though, that the *jwt* claims are values that the authorization server asserts when it cryptographically signs access tokens. When possible, always issue core identity attributes that identify users to access tokens, so that APIs receive that data in a cryptographically verifiable format.
 
 ### Claims Principal Algorithm
 
-When APIs work with tokens, claims and authorization values, it is useful to know how to customise OAuth processing and take control over claims-related objects. This blog's example APIs verify a JWT access token on every request and receive the main identifying claims in the token. The API then retrieves extra claims from a user record in the business data:
+When APIs work with tokens, claims and authorization values, it is useful to know how to customise OAuth processing and take control over claims-related objects. This blog's example APIs verify a JWT access token on every request and receive the main identifying claims in the token. The API then retrieves extra data from a user record in the business data:
 
 ```typescript
 export class OAuthFilter {
 
     public async execute(request: Request): Promise<ClaimsPrincipal> {
 
-        const accessToken = BearerToken.read(request);
+        const accessToken = this.readAccessToken(request);
         if (!accessToken) {
-            throw ErrorFactory.createClient401Error('No access token was supplied in the bearer header');
+            throw ClientError.create401('No access token was supplied in the bearer header');
         }
 
         const tokenClaims = await this.accessTokenValidator.execute(accessToken);
 
         const accessTokenHash = createHash('sha256').update(accessToken).digest('hex');
-        let extraClaims = await this.cache.getItem(accessTokenHash);
-        if (extraClaims) {
-            return new ClaimsPrincipal(tokenClaims, extraClaims);
+        let extraData = this.cache.getUserAttributes(accessTokenHash);
+        if (extraData) {
+            return new ClaimsPrincipal(tokenClaims, extraData);
         }
 
-        extraClaims = await this.extraClaimsProvider.lookupExtraClaims(tokenClaims);
-        await this.cache.setItem(accessTokenHash, extraClaims, tokenClaims.exp!);
-        return new ClaimsPrincipal(tokenClaims, extraClaims);
+        extraData = await this.authorizationDataProvider.get(tokenClaims);
+        this.cache.setUserAttributes(accessTokenHash, extraData, tokenClaims.exp || 0);
+        return new ClaimsPrincipal(tokenClaims, extraData);
     }
 }
 ```
 
-The algorithm uses a thread-safe memory cache that caches extra claims for future requests with the same access token. The API uses a hash of the access token as the cache key and the extra claims as the cache value. Each cache item has a time to live that does not exceed the expiry time of the access token.
+The algorithm uses a thread-safe memory cache that caches extra data for future requests with the same access token. The API uses a hash of the access token as the cache key and the extra data as the cache value. Each cache item has a time to live that does not exceed the expiry time of the access token.
 
-This technique adds complexity to API code, so avoid it when getting started with OAuth. Instead, focus on using claims from the access token payload. Understand though, that it is common for APIs to need to cache some extra authorization-related values not issued to the access token. Some claims-related code can set up the API's business logic to authorize productively.
+This technique adds complexity to API code, so avoid it when getting started with OAuth. Instead, focus on using claims from the access token payload. Understand though, that it is common for APIs to need to cache some extra authorization-related values not issued to the access token. Some centralized claims-related logic can help to enable productive API authorization.
 
 ### This Blog's Example Claims
 
@@ -157,7 +159,7 @@ This blog's APIs use the following form of access token payload. When you design
 ```json
 {
   "iss": "https://login.authsamples.com",
-  "aud": "api.authsamples.com",
+  "aud": "https://api.authsamples.com",
   "scope": "openid profile investments",
   "sub": "a6b404b1-98af-41a2-8e7f-e4061dc0bf86",
   "manager_id": "10345",
@@ -168,14 +170,14 @@ This blog's APIs use the following form of access token payload. When you design
 
 In the token payload, the scope restricts access to an *investments* business area. The scope and audience would allow the access token to be used by a small set of related APIs. A custom claim for *manager_id* provides a business user identity to the API. A custom *role* claim is issued to the access token, and the API might use it to look up volatile role permissions.
 
-When this blog's APIs first receive a particular access token, they use the *manager_id* to look up the following extra claims from a trusted source, like a database. Therefore, these values also derive from access token claims, and the API authorization code uses them in an identical way to true claims from the access token:
+When this blog's APIs first receive a particular access token, they use the *manager_id* to look up the following extra attributes from a trusted source, like a database. Therefore, these values also derive from access token claims, and the API authorization code uses them in an identical way to true claims from the access token:
 
-| Extra Claim | Description |
-| ----------- | ----------- |
+| Extra Attribute | Description |
+| --------------- | ----------- |
 | Title | A business title for the user in a particular context, which is displayed by the frontend application. |
 | Regions | An array claim representing a simplified version of the branches concept described at the start of this post. |
 
-The API's main authorization rule enforces access to *company* resources using both the *role* from the access token and the *regions* array from extra claims. To gain access to a particular company, the user must be an administrator or have access to the company's region:
+The API's main authorization rule enforces access to *company* resources using both the *role* from the access token and the *regions* array from extra data. To gain access to a particular company, the user must be an administrator or have access to the company's region:
 
 ```typescript
 private isUserAuthorizedForCompany(company: Company): boolean {
@@ -189,14 +191,14 @@ private isUserAuthorizedForCompany(company: Company): boolean {
         return false;
     }
 
-    const found = this.claims.extra.regions.find((c) => c === company.region);
+    const found = this.claims.extraData.regions.find((c) => c === company.region);
     return !!found;
 }
 ```
 
 ### Where Are We?
 
-I explained some standard OAuth security behaviours and some manageability concerns when you implement API authorization. You should design least-privilege and stable access tokens. You should also ensure a productive setup for implementing API authorization code, so that you can easily evolve authorization logic in future, as rules change.
+I explained some standard OAuth security behaviours and some manageability concerns when you implement API authorization. You should design least-privilege and stable access tokens. You should also ensure a flexible way to manage identity attributes, so that you can easily evolve authorization logic in future, as rules change.
 
 ### Next
 

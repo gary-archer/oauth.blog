@@ -45,9 +45,33 @@ During a code flow, the user may perform various other actions in addition to th
 
 ### Consistent API User Identity
 
-The deeper behaviour is that user attributes from authentication flow into token issuance. For example, you use the authorization server's toolbox to ensure that access token claims, including user identities, remain the same if the user's primary authentication method changes.
+The deeper behaviour is that user attributes from authentication flow into token issuance. For example, you use the authorization server's toolbox to ensure that access token claims, including user identities, remain the same if the user's primary authentication method changes. In this blog's code examples, that would mean consistently providing the same *manager_id* in access token payloads.
 
-![token identity](../images/140/token-identity.jpg)
+```json
+{
+  "sub": "06e3c525-33d1-47ec-97be-03d8affc3726",
+  "role": "user",
+  "amr": [
+    "pwd"
+  ],
+  "iss": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
+  "version": 2,
+  "client_id": "hje94a2jj3lgkobkh57ikenhh",
+  "sid": "tknb03drfcb6lq3t0t0a0xjj5z56",
+  "origin_jti": "1e0f3a90-79d2-44b9-9ea8-864bec2066e6",
+  "aud": "https://api.authsamples.com",
+  "acr": "urn:cognito:loa:1",
+  "event_id": "139001ab-dc60-4d70-8ce7-f4b06d058d1a",
+  "manager_id": "10345",
+  "token_use": "access",
+  "scope": "openid profile https://api.authsamples.com/investments",
+  "auth_time": 1798632113,
+  "exp": 1798633013,
+  "iat": 1798632114,
+  "jti": "7d0ce1c1-2dae-433f-a773-c101207b7da2",
+  "username": "06e3c525-33d1-47ec-97be-03d8affc3726"
+}
+```
 
 You may need to use *Account Linking* to look up existing accounts from user attributes that an external identity provider returns. Without the right authorization server support, there can be damaging outcomes such as duplication of user accounts.
 

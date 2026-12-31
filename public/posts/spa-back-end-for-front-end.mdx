@@ -4,7 +4,7 @@ In the previous post I ran a <a href='azure-ad-troubleshooting.mdx'>Microsoft En
 
 ### Security Best Practices for SPAs
 
-The definitive document on security best practices is [OAuth 2.0 for Browser Based Apps](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-browser-based-apps). The likelihood of security mistakes that malicious JavaScript could exploit, and the potential time of exploits, are both greater when JavaScript code uses tokens directly. 
+The definitive document on security best practices is [OAuth 2.0 for Browser-Based Applications](https://www.rfc-editor.org/rfc/rfc10017.html). The likelihood of security mistakes that malicious JavaScript could exploit, and the potential time of exploits, are both greater when JavaScript code uses tokens directly. 
 
 The option with the strongest security guarantees is to use the browser's built in defences, namely SameSite cookies, cross-origin resource sharing (CORS) and a strong Content Security Policy (CSP). Combine the use of browser defences with XSS prevention best practices. In most cases, an XSS exploit is then limited to a session riding attack against APIs, which ends when the user stops using the SPA.
 
