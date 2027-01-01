@@ -73,8 +73,6 @@ openssl pkcs12 \
     -name "*.$DOMAIN.com" \
     -out "$DOMAIN.ssl.p12" \
     -passout "pass:Password1"
-
-rm example.ssl.csr
 ```
 
 In total this results in the following files:
@@ -89,7 +87,7 @@ In total this results in the following files:
 
 You can use an [Online Certificate Decoder](https://certlogik.com/decoder/) and paste in the *example.ssl.crt* contents to see how recipients view the server's SSL certificate:
 
-![certificate properties](../images/110/wildcard-development-cert.jpg?v=20240728)
+![certificate properties](../images/110/wildcard-development-cert.jpg?v=20261223)
 
 ### Loading SSL Certificates
 
@@ -162,50 +160,50 @@ Some corporate networks use their own SSL proxy / firewall filter that works in 
 
 ### Trust Bundles
 
-To manage trusted local SSL certificate authorities, I create a local bundle file at *~/trusted-ca-certs.crt*. When running this blog's code samples, the root authority to trust when tracing HTTPS requests depends whether an HTTP proxy is being used.
+When running this blog's code samples, I work with multiple local certificate authorities, depending on whether I am running an HTTP proxy or not: 
 
 | Scenario | Required Trust Configuration |
 | -------- | ---------------------------- |
 | HTTP Proxy Running  | Trust the proxy root certificate. |
 | HTTP Proxy Not Running | Trust the development root certificate. |
 
-My *~/trusted-ca-certs.crt* certificate bundle file has multiple entries as shown here:
+I use a *~/trusted-ca-certs.crt* certificate bundle file with multiple entries, as shown here:
 
 ```markdown
 # authsamples-dev.com
 -----BEGIN CERTIFICATE-----
-MIIBtzCCAV2gAwIBAgIUFRYc14tuDPpAdLwLO03ymIO4LbIwCgYIKoZIzj0EAwIw
+MIIB0zCCAVmgAwIBAgIUdnmuDKcxd61m5bQ7icfBdz0EE+gwCgYIKoZIzj0EAwIw
 MTEvMC0GA1UEAwwmRGV2ZWxvcG1lbnQgQ0EgZm9yIGF1dGhzYW1wbGVzLWRldi5j
-b20wHhcNMjQwNzI4MTA1MDAyWhcNMzQwNzI2MTA1MDAyWjAxMS8wLQYDVQQDDCZE
-ZXZlbG9wbWVudCBDQSBmb3IgYXV0aHNhbXBsZXMtZGV2LmNvbTBZMBMGByqGSM49
-AgEGCCqGSM49AwEHA0IABLWdcD8PVN1P2zzWnFrGbsIxv4UPLjlhjOkoVLM4cMWf
-p3mEuLqESjcl4ubhhzogHUeM1LiSTDfbjCfmeiGK1SijUzBRMB0GA1UdDgQWBBTW
-Kjs/nyzGMGmeopMCuKgVXLlSiTAfBgNVHSMEGDAWgBTWKjs/nyzGMGmeopMCuKgV
-XLlSiTAPBgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0gAMEUCID5aZcJTqCJa
-lZ1wQguqkNeyJuHFaCitkcse5FTEVK7eAiEAuTXZrXqw0CyLOVZiVr731qP9Fz9t
-QolgY/292vkXZnE=
+b20wHhcNMjcwMTAxMTUyNzQwWhcNMzYxMjI5MTUyNzQwWjAxMS8wLQYDVQQDDCZE
+ZXZlbG9wbWVudCBDQSBmb3IgYXV0aHNhbXBsZXMtZGV2LmNvbTB2MBAGByqGSM49
+AgEGBSuBBAAiA2IABM4GOREOui3rzodIlvO9JkvxJfgJYmXhRRORUKSEK7hzWjey
+9wuA5bV2gPpwIeOw444Czco36q1fmUbM8Cbva6v+gEhWruTSNrBRlrfrF6V43cWA
+giJCsG1f0OLTRNY3q6MyMDAwHQYDVR0OBBYEFJsV8YH4HUbuy0S6pSWC2ehZKCfv
+MA8GA1UdEwEB/wQFMAMBAf8wCgYIKoZIzj0EAwIDaAAwZQIxAPOoJ9DGfCBj2xAn
+1cG30pMjZ7i8QpfEMcWkbHvb/E+N8bJGwP+3ljBYQir7+HRFvQIwfo52Wdv4EvG+
+qGRCZGh/zjvSQ6N4rZPeiGCGyrQv+o7cC+NTozQmAQq8gHfKzQaB
 -----END CERTIFICATE-----
 
 # mitmproxy
 -----BEGIN CERTIFICATE-----
-MIIDNTCCAh2gAwIBAgIUKTNBqOPuWpWSz4XGnHu9Tj8XN3owDQYJKoZIhvcNAQEL
+MIIDNTCCAh2gAwIBAgIUX8jciVD7OzoL4DADmK5V2C2IrNYwDQYJKoZIhvcNAQEL
 BQAwKDESMBAGA1UEAwwJbWl0bXByb3h5MRIwEAYDVQQKDAltaXRtcHJveHkwHhcN
-MjQwNzEzMTkzODMzWhcNMzQwNzEzMTkzODMzWjAoMRIwEAYDVQQDDAltaXRtcHJv
+MjYxMjA0MDk1MTU5WhcNMzYxMjAxMDk1MTU5WjAoMRIwEAYDVQQDDAltaXRtcHJv
 eHkxEjAQBgNVBAoMCW1pdG1wcm94eTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCC
-AQoCggEBAMWykNHhMMaA2cZBW3ABu74doWbB9/QZ/ZQncDEeqyer2qLtEcYDKqcA
-ETvffitye9RI+baypjhWVevSM39O7oTrSJoRdxR2QYUwnr2U3k+xfr46FmS1xKAo
-fS804E5CjBgjQ0s0KJ8rjwVwmiZ+mbmHd8nVdu8RGBTCq6t02pzrWhRmdcginTL4
-xw05Z1aUDEMsBMx4E9gv0MvMjumIeCV8HxzbLSg75DUdaUgx+1piVX3FKD8TErAg
-M+YmzMltiFBV6cj6i4C3ipxqRO1hFLDULFxo9WrT5LxsKyoX1GvfDgTxdLmpPlR5
-VUi3OmbHaY2Fws9Kwjr+mOrTaR9E4+MCAwEAAaNXMFUwDwYDVR0TAQH/BAUwAwEB
+AQoCggEBAMFYoiB6GdVk/5v93uZY9FG9HyIdkbKRDBGg7LjKBbrEnd8QUvkp8t/P
+e3LYOMbf5HTzFNZQbrenEpEAY2ffW4XMQVC0TovHQsjRAoQVInhBP2AXYOnw46iL
+SV9v3CkebhgYM7X38fn7Hb9yqpFKjCjaNPyBMwqc/tIh6hElOPxAN3iK4xgilQK5
+pQx9+PIXhYjmX5UuZFjqobpPVVVwbJnOt87nUFMpJWt2CaocwD1teGtvugc27A3s
+ngLFdmRjEugypGnCai9VtKi4S4WedY673z2KgEytVeB3h1h7PgkJJKE4Wek1B6TL
++qMC5Fd7o5OaO/0RffjOptBp5hIWz8UCAwEAAaNXMFUwDwYDVR0TAQH/BAUwAwEB
 /zATBgNVHSUEDDAKBggrBgEFBQcDATAOBgNVHQ8BAf8EBAMCAQYwHQYDVR0OBBYE
-FJj2sZ5sjkaMKCY2ReE4loFmcWWhMA0GCSqGSIb3DQEBCwUAA4IBAQAFuT1b22Aa
-kNORbg5mN5nri9kkZ2I4JH0/CUddrRLceM2t9SMwOPNWJqdj0cwSiR8dBTiRcUca
-6zoNOHy4TUJrqK6LDi4rVtDVwiM0m6LmQ+naSxZc2IfS/JlxQUYG8mrzkRXUl5hG
-R3NYp9Y/09x6Hrbf7RrzAibTvUJy1mJ1NXVbo+fA5H2xUNUUvZPkZ/H/f4hr+WC6
-qHs5C2v6poK9bQGWJFYbPu+MtWpVZ61RQnjpsZnKodDnRTLo1Rce2e2jx+QELyCM
-oc/h/rJrRCeoxjX5/wksOiXL1MR4TY2Ytf2KyBoJSkunUdT7dKS/K+mNymS9rfvI
-BX7fkMNWSqIR
+FOD8kV95a/IaoPo5rbF9eXd3qhZrMA0GCSqGSIb3DQEBCwUAA4IBAQCPKPsLkocE
+6JN3GRAc41RuPf+D7rDVbugT6kEESYq5ZiJGQvuOcptcsMexvdnytHtX/xaN7SHI
+zd5+x6BExmoon1PVTBERntkPF7jaVsR5dFStkLT0hkQfhLZknugZSpkP0o2qFLex
+L8Ym9FKVw66UJlG0EndVm7HOZy3OTC5cv6dvplDhCAMrtZVWKu8wvJX/0SfkmI+E
+Huy1zOTQa91Wnx9vaqQvAAwLD0n0PjWPOe3M3WB7F46tmeRAU0hR+rMPGqGi4hp/
+5kFvn2iTYDxJt7x9+toWXeNR8+ZcTCb9OO4sa+mlco4fzKRi1oppWNo+4dsm+6EE
+y4CKrqYAE99J
 -----END CERTIFICATE-----
 ```
 
@@ -286,7 +284,6 @@ Command line tools usually use the default operating system trust store, so that
 
 ```bash
 curl https://api.authsamples-dev.com:444/investments/companies
-
 openssl s_client -connect api.authsamples-dev.com:444
 ```
 
@@ -294,7 +291,6 @@ When required, you can override the certificate bundle file. The OpenSSL output 
 
 ```bash
 curl --cacert ~/trusted-ca-certs.crt https://api.authsamples-dev.com:444/investments/companies
-
 openssl s_client -CAfile ~/trusted-ca-certs.crt -connect api.authsamples-dev.com:444
 ```
 
