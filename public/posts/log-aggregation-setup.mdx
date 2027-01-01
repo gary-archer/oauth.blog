@@ -158,7 +158,7 @@ kibana:
     SERVER_SSL_ENABLED: 'false'
 ```
 
-Kibana runs at the following HTTPS URL that the Docker Compose cluster exposes:
+The Docker deployment uses an API gateway to expose Kibana at the following public HTTPS URL:
 
 - *https://logs.authsamples-dev.com*
 
@@ -239,14 +239,20 @@ The deployment creates two Elasticsearch roles for non-administrator users, to s
 
 ### Step 7: Generate Logs via an API and Client
 
-To generate local API logs you need to run an API, and a client that calls the API so that logs are written. Run components with the following folder layout, at an equivalent level to the log aggregation repository:
+To generate local API logs, clone one of this blog's final APIs:
+
+- <a href='api-architecture-node.mdx'>Final Node.js API</a>
+- <a href='net-core-code-sample-overview.mdx'>Final .NET API</a>
+- <a href='java-spring-boot-api-overview.mdx'>Final Java API</a>
+
+Get the API to a parallel folder to the Elastic Stack deployment project:
 
 ```bash
 ~/dev/oauth.logaggregation.elasticsearch
 ~/dev/oauth.apisample.nodejs
 ```
 
-I sometimes use log aggregation when developing this blog's secured components, when I want to look more closely at API logs. For example, I can run the <a href='api-architecture-node.mdx'>Final Node.js API</a> locally and use its tests to trigger API requests that generate log entries.
+Then follow the API README to run some automated tests against API endpoints, to generate logs.
 
 ### Step 8: Deploy the Elastic Stack
 

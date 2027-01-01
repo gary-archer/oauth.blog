@@ -59,16 +59,16 @@ This blog's Java API contains infrastructure code that I write in the same way a
 
 ### OAuth API Configuration
 
-The API uses a JSON configuration file with the following OAuth settings, which are the same as those used by the final Node.js API:
+The API uses a JSON configuration file with OAuth settings of the following form, which are the same as those for this blog's other final APIs:
 
 ```json
 {
   "oauth": {
-    "issuer":       "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
+    "issuer":       "https://login.authsamples-dev.com:444",
     "audience":     "https://api.authsamples.com",
-    "algorithm":    "RS256",
-    "scope":        "https://api.authsamples.com/investments",
-    "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json"
+    "algorithm":    "ES384",
+    "scope":        "investments",
+    "jwksEndpoint": "https://login.authsamples-dev.com:444/.well-known/jwks.json"
   }
 }
 ```

@@ -529,27 +529,6 @@ private async performTokenRefresh(): Promise<void> {
 
 When the refresh token finally expires, the app receives an error response with an *invalid_grant* error code. The desktop app then removes tokens from memory and redirects the user back to the login required view.
 
-### Token Expiry Testing
-
-The *OAuthService* also has some test methods to enable simulation of token expiry responses. As for the earlier SPA, the desktop app simply adds text to corrupt the token values sent to the API. This mechanism helps to ensure that the app reliably handles expiry conditions.
-
-```typescript
-public async expireAccessToken(): Promise<void> {
-
-    if (this.tokens && this.tokens.accessToken) {
-        this.tokens.accessToken = `${this.tokens.accessToken}x`;
-    }
-}
-
-public async expireRefreshToken(): Promise<void> {
-
-    if (this.tokens && this.tokens.refreshToken) {
-        this.tokens.refreshToken = `${this.tokens.refreshToken}x`;
-        this.tokens.accessToken = `${this.tokens.accessToken}x`;
-    }
-}
-```
-
 ### Electron Code Debugging
 
 The project has a *launch.json* file that enables you to use Visual Studio code to [debug both the main and renderer processes](https://github.com/microsoft/vscode-recipes/tree/master/Electron). To debug the main process, run it in debug mode. To debug the renderer process, run the main process and then attach to the frontend. You can then step through variables in either process:

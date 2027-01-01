@@ -203,7 +203,7 @@ public async execute(request: Request): Promise<ClaimsPrincipal> {
 
     } catch (e: any) {
 
-        if (e?.cause?.code || e.code === 'ERR_JOSE_GENERIC') {
+        if (e.cause?.code === 'ENOTFOUND' || e.code === 'ERR_JOSE_GENERIC') {
             throw ErrorFactory.fromJwksDownloadError(e, this.configuration.jwksEndpoint);
         }
 
