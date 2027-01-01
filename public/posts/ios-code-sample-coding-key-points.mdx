@@ -355,7 +355,7 @@ private func handleAllRequestsComplete() {
 
 ### AppAuth Library - Login Requests
 
-The OAuth client implementation uses [AppAuth iOS](https://github.com/openid/AppAuth-iOS) to implement standards-based OpenID Connect behaviour.
+The app loads its OAuth configuration and uses the [AppAuth iOS](https://github.com/openid/AppAuth-iOS) to implement standards-based OpenID Connect behaviour. This blog's default authorization server requires a *resource* parameter to get an access token with the correct audience. The user agent then creates an *ASWebAuthenticationSession* window on which the user signs in.
 
 ```swift
 func startLoginRedirect(viewController: UIViewController) throws {
@@ -382,9 +382,10 @@ func startLoginRedirect(viewController: UIViewController) throws {
             responseType: OIDResponseTypeCode,
             additionalParameters: additionalParameters)
 
+        self.currentUserAgent = CustomUserAgent(configuration: self.configuration, viewController: viewController)
         self.currentOAuthSession = OIDAuthorizationService.present(
             request,
-            presenting: viewController,
+            externalUserAgent: self.currentUserAgent!,
             callback: self.loginResponseHandler.callback)
 
     } catch {
@@ -395,30 +396,11 @@ func startLoginRedirect(viewController: UIViewController) throws {
 }
 ```
 
-At runtime, the app reads OAuth details from its configuration file and provides them to the AppAuth library:
-
-```json
-{
-  "app": {
-    "apiBaseUrl": "https://api.authsamples.com/investments"
-  },
-  "oauth": {
-    "authority":             "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-    "clientId":              "2vshs4gidsbpnjmsprhh607ege",
-    "redirectUri":           "https://www.authsamples.com/apps/finalmobileapp/postlogin.html",
-    "postLogoutRedirectUri": "https://www.authsamples.com/apps/finalmobileapp/postlogout.html",
-    "resource":              "https://api.authsamples.com",
-    "scope":                 "openid profile https://api.authsamples.com/investments",
-    "userInfoEndpoint":      "https://login.authsamples.com/oauth2/userInfo",
-    "customLogoutEndpoint":  "https://login.authsamples.com/logout",
-    "deepLinkBaseUrl":       "https://mobile.authsamples.com"
-  }
-}
-```
-
 ### AppAuth Library - Login Responses
 
-Upon return from login, the ASWebAuthenticationSession window hosts an external web page. This page receives the authorization response, presents a continue button to ensure a user gesture and then invokes the login receiver activity with the authorization response's query string:
+The *ASWebAuthenticationSession* window receives the login response on the *https://www.authsamples.com* domain and renders an HTML web page that presents a *Continue* button. This ensures a user gesture so that the app receives login responses reliably. The web page also gives the user time to use password autofill if required. 
+
+The external web page then runs the following JavaScript code, to forward the query string to the mobile deep linking domain, to return the login response to the app. The application object receives the deep link notification, then calls the *OAuthClient* object to resume the AppAuth session. 
 
 ```javascript
 <script>
@@ -436,21 +418,62 @@ Upon return from login, the ASWebAuthenticationSession window hosts an external 
 </script>
 ```
 
-The app receives the authorization response as a deep link in the *SampleApp* object, then forwards it to the *OAuthClient* object which resumes the AppAuth session:
+### Custom User Agent Handling
+
+I use a *CustomUserAgent* implementation to start the *ASWebAuthenticationSession* and meet my usability requirements. The *present* method invokes the web domain without using HTTPS verification. The *resumeOperation* receives the deep link on the mobile domain and makes URL translations that the AppAuth library requires.
 
 ```swift
-func resumeOperation(responseUrl: URL) {
+class CustomUserAgent: NSObject, OIDExternalUserAgent, ASWebAuthenticationPresentationContextProviding {
 
-    if self.currentOAuthSession != nil {
+    func present(_ request: any OIDExternalUserAgentRequest, session: any OIDExternalUserAgentSession) -> Bool {
 
-        var resumeUrl: String = self.getResumeUrl()
+        guard let requestUrl = request.externalUserAgentRequestURL() else {
+            return false
+        }
+
+        self.externalUserAgentSession = session
+        let webSession = ASWebAuthenticationSession(url: requestUrl, callbackURLScheme: nil) { _, error in
+            if let error = error {
+                session.failExternalUserAgentFlowWithError(error)
+            }
+        }
+
+        webSession.presentationContextProvider = self
+        self.webAuthSession = webSession
+        webSession.start()
+        return true
+    }
+
+    func dismiss(animated: Bool, completion: @escaping @Sendable () -> Void) {
+
+        self.webAuthSession?.cancel()
+        self.webAuthSession = nil
+        completion()
+    }
+
+    func resumeOperation(responseUrl: URL) throws {
+
+        var resumeUrl: String?
+        let queryString = responseUrl.query ?? ""
+
+        let loginActivationUri = self.getLoginReactivateUri().lowercased()
+        if responseUrl.absoluteString.lowercased().starts(with: loginActivationUri) {
+            resumeUrl = "\(self.configuration.redirectUri)?\(queryString)"
+        }
+
+        let logoutActivationUri = self.getPostLogoutReactivateUri().lowercased()
+        if responseUrl.absoluteString.lowercased().starts(with: logoutActivationUri) {
+            resumeUrl = "\(self.configuration.postLogoutRedirectUri)?\(queryString)"
+        }
+
         if resumeUrl != nil {
-            self.currentOAuthSession!.resumeExternalUserAgentFlow(
-                with: URL(string: resumeUrl!)!)
+            try self.externalUserAgentSession!.resumeExternalUserAgentFlow(URL(string: resumeUrl!)!)
         }
     }
 }
 ```
+
+The *CustomUserAgent* maintains the key security behavior of the *ASWebAuthenticationSession*, since an attacker who tries to impersonate the app, by using its *client_id* and *redirect_uri*, will be unable to receive the authorization response with the authorization code.  
 
 ### AppAuth Library - Cancelled Logins
 

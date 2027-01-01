@@ -33,8 +33,8 @@ The test configuration that points to a mock JWKS URI can be considered one of t
 ```json
 {
     "oauth": {
-        "issuer":               "testissuer.com",
-        "audience":             "api.authsamples.com",
+        "issuer":               "https://login.authsamples-dev.com",
+        "audience":             "https://api.authsamples.com",
         "algorithm":            "ES256",
         "scope":                "investments",
         "jwksEndpoint":         "https://login.authsamples-dev.com:444/.well-known/jwks.json",
