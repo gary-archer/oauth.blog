@@ -6,6 +6,12 @@ Previously I summarised this blog's <a href='api-platform-design.mdx'>API Archit
 - <a href='net-core-code-sample-overview.mdx'>Final .NET API</a>
 - <a href='java-spring-boot-api-overview.mdx'>Final Java API</a>
 
+### Hosting
+
+In most API deployments, you host multiple APIs behind an API gateway, so developers should understand how to deploy to an API gateway. This blog's APIs runs on port 8000 but also use an <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a>, where an API gateway provides a public HTTPS URL for a development computer. You can then use HTTPS API URLs in API clients, to enable real-world local testing.
+
+The API gateway also enables APIs to process requests from all API clients with the same code. The API gateway can handle responsibilities like CORS and cookie logic for web clients, as part of a <a href='spa-back-end-for-front-end.mdx'>Backend for Frontend</a> solution. I therefore use the extensible Apache APISIX API gateway, where I can implement custom plugins when required.
+
 ### Configuration
 
 APIs start by loading their configuration, which includes OAuth settings needed to follow JWT validation best practices:
@@ -13,11 +19,11 @@ APIs start by loading their configuration, which includes OAuth settings needed 
 ```json
 {
   "oauth": {
-    "issuer":       "https://login.authsamples-dev.com",
-    "audience":     "api.authsamples.com",
+    "issuer":       "https://login.authsamples.com",
+    "audience":     "https://api.authsamples.com",
     "algorithm":    "ES256",
     "scope":        "investments",
-    "jwksEndpoint": "https://login.authsamples-dev.com:447/.well-known/jwks.json"
+    "jwksEndpoint": "https://login.authsamples-dev.com/.well-known/jwks.json"
   }
 }
 ```
@@ -92,7 +98,7 @@ This blog's API code samples receive the following format of access token, which
 
 ```json
 {
-  "iss": "https://login.authsamples-dev.com",
+  "iss": "https://login.authsamples.com",
   "aud": "https://api.authsamples.com",
   "scope": "openid profile investments",
   "sub": "a6b404b1-98af-41a2-8e7f-e4061dc0bf86",
@@ -114,8 +120,7 @@ public async validateAccessToken(accessToken: string): JwtClaims {
     } as JWTVerifyOptions;
 
     const result = await jwtVerify(accessToken, this.jwksRetriever.remoteJWKSet, options);
-    claims = result.payload;
-    return claims;
+    return result.payload;
 }
 ```
 
@@ -135,12 +140,26 @@ APIs must collect values for their business authorization. This code often requi
 
 ```typescript
 export class ClaimsPrincipal {
-    public jwtClaims: JWTPayload;
-    public extraClaims: ExtraClaims;
+
+    private jwtClaims: JWTPayload;
+    private extraData: ExtraAuthorizationData;
+
+    public constructor(jwtClaims: JWTPayload, extraData: ExtraAuthorizationData) {
+        this.jwtClaims = jwtClaims;
+        this.extraData = extraData;
+    }
+
+    public getJwt(): JWTPayload {
+        return this.jwtClaims;
+    }
+
+    public getExtraData(): ExtraAuthorizationData {
+        return this.extraData;
+    }
 }
 ```
 
-This blog's APIs work with the following user attributes, which are either issued to the access token or derived from access token claims. Values in access tokens are JWT claims in the claims principal and my APIs consider other values to be extra claims.
+This blog's APIs work with the following user attributes, which are either issued to the access token or derived from access token claims. APIs use both access token claims and extra attributes for their authorization.
 
 | User Attribute | Represents |
 | -------------- | ---------- |

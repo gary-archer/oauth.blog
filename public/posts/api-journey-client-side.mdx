@@ -9,19 +9,19 @@ Previously I summarised some backend technical behaviours in <a href='api-journe
 
 ### Configuration
 
-When OAuth clients start they typically load their configuration settings into an object. An app that acts as an OAuth public client might use settings similar to those shown below:
+When OAuth clients start they typically load their configuration settings into an object. An app that acts as an OAuth public client might use settings similar to those shown below, and point to an internet URL for APIs and the authorization server:
 
 ```json
 {
     "app": {
-        "apiBaseUrl": "https://api.authsamples-dev.com:446"
+        "apiBaseUrl": "https://api.authsamples/investments"
     },
     "oauth": {
-        "authority":             "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
+        "authority":             "https://login.authsamples.com",
         "clientId":              "hje94a2jj3lgkobkh57ikenhh",
         "redirectUri":           "https://www.authsamples-dev.com/callback",
         "postLogoutRedirectUri": "https://www.authsamples-dev.com/logoutcallback",
-        "scope":                 "openid profile https://api.authsamples.com/investments"
+        "scope":                 "openid profile investments"
     }
 }
 ```
