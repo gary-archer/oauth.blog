@@ -9,7 +9,7 @@ This blog provides an <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> th
 | Component	| Base URL |
 | --------- | -------- |
 | SPA | *https://www.authsamples-dev.com* |
-| API | *https://api.authsamples-dev.com:446* |
+| API | *https://api.authsamples-dev.com:444* |
 | Authorization Server | *https://login.authsamples.com* |
 
 To ensure the correct behavior and support troubleshooting, I like to visualize messages sent between these components. Most of the time I trace HTTPS messages using an HTTP development proxy rather than browser tools. This allows me to view traffic from both the SPA and API together. See the <a href='http-debugging-setup.mdx'>HTTP Proxy Setup</a> post if you are new to this type of tool.
@@ -101,7 +101,7 @@ Authorization requests sometimes result in authorization response errors. You ca
 ```json
 {
     "app": {
-        "apiBaseUrl": "https://api.authsamples-dev.com:446/investments"
+        "apiBaseUrl": "https://api.authsamples-dev.com:444/investments"
     },
     "oauth": {
         "authority":   "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",

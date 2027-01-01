@@ -37,8 +37,8 @@ The test configuration that points to a mock JWKS URI can be considered one of t
         "audience":             "api.authsamples.com",
         "algorithm":            "ES256",
         "scope":                "investments",
-        "jwksEndpoint":         "https://login.authsamples-dev.com:447/.well-known/jwks.json",
-        "userInfoEndpoint":     "https://login.authsamples-dev.com:447/oauth2/userInfo",
+        "jwksEndpoint":         "https://login.authsamples-dev.com:444/.well-known/jwks.json",
+        "userInfoEndpoint":     "https://login.authsamples-dev.com:444/oauth2/userInfo",
         "jwksCooldownDuration": 0
     }
 }
@@ -76,13 +76,13 @@ This blog's final APIs use the JOSE libraries from the below table for the JWT h
 | .NET | [jose-jwt](https://github.com/dvsekhvalnov/jose-jwt) |
 | Java | [jose4j](https://bitbucket.org/b_c/jose4j/wiki/Home) |
 
-First the authorization server must create a keypair, containing the private key it will use to sign tokens for the duration of the test session, and the public key that the API will use, to validate JWT access token signatures. I use a simple HTTPS server to serve the public key in a JSON Web Keyset, which the API's JWT security library calls.
+First the authorization server must create a keypair, containing the private key it will use to sign tokens for the duration of the test session, and the public key that the API will use, to validate JWT access token signatures. I use a simple HTTP server to serve the public key in a JSON Web Keyset, which the API's JWT security library calls.
 
 ```typescript
 export class MockAuthorizationServer {
 
     private application: Application;
-    private httpsServer: https.Server | null;
+    private httpServer: http.Server | null;
     private readonly algorithm: string;
     private keypair!: GenerateKeyPairResult;
     private keyId: string;
@@ -91,7 +91,7 @@ export class MockAuthorizationServer {
     public constructor() {
 
         this.application = express();
-        this.httpsServer = null;
+        this.httpServer = null;
         this.algorithm = 'ES256';
         this.keyId = randomUUID();
         this.keysJson = '';
@@ -112,19 +112,13 @@ export class MockAuthorizationServer {
         };
         this.keysJson = JSON.stringify(keys);
 
-        const pfxFile = await readFile('../certs/authsamples-dev.ssl.p12');
-        const serverOptions = {
-            pfx: pfxFile,
-            passphrase: 'Password1',
-        };
-
         this.application.get('/.well-known/jwks.json', this.getJwks);
-        this.httpsServer = https.createServer(serverOptions, this.application);
-        this.httpsServer.listen(447);
+        this.httpServer = https.createServer(serverOptions, this.application);
+        this.httpServer.listen(8000);
     }
 
     public stop(): void {
-        this.httpsServer?.close();
+        this.httpServer?.close();
     }
 }
 ```
