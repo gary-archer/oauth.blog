@@ -40,7 +40,7 @@ The repo includes a Docker Compose deployment, that includes the main Elasticsea
 
 ```yaml
 elasticsearch:
-  image: docker.elastic.co/elasticsearch/elasticsearch:9.5.5
+  image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
   hostname: elasticsearch-internal
   environment:
     discovery.type: 'single-node'
@@ -148,7 +148,7 @@ The Kibana workload connects to Elasticsearch as the [kibana_system](https://www
 
 ```yaml
 kibana:
-  image: docker.elastic.co/kibana/kibana:9.5.5
+  image: docker.elastic.co/kibana/kibana:9.6.0
   hostname: kibana-internal
   environment:
     ELASTICSEARCH_HOSTS: 'http://elasticsearch-internal:9200'
@@ -164,16 +164,27 @@ Kibana runs at the following HTTPS URL that the Docker Compose cluster exposes:
 
 ### Step 5: Understand Filebeat Deployment
 
-Filebeat uses the following deployment settings, where an API *logs* folder is shared from the host computer to a volume in the Filebeat docker container. By default the deployment uses the folder for this blog's final Node.js API.
+Filebeat uses the following deployment settings, where an API *logs* folder is shared from the host computer to a volume in the Filebeat docker container. The deployment picks up logs that this blog's final APIs generate.
 
 ```yaml
 filebeat:
-  image: docker.elastic.co/beats/filebeat:9.5.5
+  image: docker.elastic.co/beats/filebeat:9.6.0
   command: filebeat -e --strict.perms=false -c /etc/filebeat/filebeat.yml
   hostname: filebeat-internal
   volumes:
     - ./filebeat.yml:/usr/share/filebeat/filebeat.yml
-    - ../oauth.apisample.nodejs/logs:/var/log/api
+    - type: bind
+      source: ../oauth.apisample.nodejs/logs
+      target: /var/log/api/nodejs
+      read_only: true
+    - type: bind
+      source: ../oauth.apisample.net/logs
+      target: /var/log/api/net
+      read_only: true
+    - type: bind
+      source: ../oauth.apisample.javaspringboot/logs
+      target: /var/log/api/java
+      read_only: true
   environment:
     ELASTICSEARCH_URL: 'http://elasticsearch-internal:9200'
     ELASTICSEARCH_USERNAME: 'elastic'
@@ -188,7 +199,7 @@ filebeat.inputs:
   enabled: true
   id: apilogs
   paths:
-  - /var/log/api/*.log
+  - /var/log/api/**/*.log
   parsers:
   - ndjson:
       keys_under_root: true
@@ -242,7 +253,7 @@ I sometimes use log aggregation when developing this blog's secured components, 
 Run the following command to start the Docker deployment. It may take a few minutes for large Elastic Stack docker containers to download, the first time you run the deployment:
 
 ```bash
-./deploy.sh
+./start.sh
 ```
 
 Wait for the containers to download and the init job to complete:
