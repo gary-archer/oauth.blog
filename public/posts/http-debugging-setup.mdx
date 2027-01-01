@@ -8,11 +8,7 @@ To understand or troubleshoot OAuth requests, you look at the requests sent and 
 
 ### Using Browser Tools
 
-For simple use cases you can use your browser's network trace to view requests and responses:
-
-![browser network tool](../images/100/browser-network-tool.jpg)
-
-Yet browser tools only capture a subset of the traffic you care about. They do not capture requests from non-browser components and limit you to a single browser tab. During navigation and window changes, such as when you dismiss a popup or iframe, you may lose the traffic or the browser tools may hide the response payload.
+For simple use cases you can use browser tools to view HTTP requests and responses. However, browser tools only capture a subset of the traffic you care about. They do not capture requests from non-browser components, and also limit you to a single browser tab. During navigation and window changes, such as when you dismiss a popup or iframe, you may lose the traffic, or the browser tools may hide the response payload.
 
 ### Using an HTTP Forward Proxy
 
@@ -25,19 +21,13 @@ sudo mitmweb -p 8888 --web-port 8889 --ssl-insecure
 
 I use the *-ssl-insecure* option when upstream components use my own OpenSSL generated certificates. When the proxy runs you can browse to the web interface at *http://127.0.0.1:8889*, which renders traffic from both browser and non-browser components:
 
-![proxy web interface](../images/100/proxy-web-interface.jpg?v=20240714)
-
 After running the above command, you must configure the operating system to use an HTTP proxy, with *host=127.0.0.1* and *port=8888*. A little later in this post I provide screenshots to show how to do so on Windows, macOS and Linux computers.
 
 Next, browse to *http://mitm.it* and follow the instructions so that your browser trusts the HTTP proxy's root certificate authority. You can then capture OAuth and API requests, including those sent from this blog's code samples:
 
 ![mitm cert docs](../images/100/mitm-cert-docs.jpg)
 
-You can then browse to internet sites and capture traffic. For this blog's components, I set a filter expression of *~d authsamples|cognito* to limit the rendered traffic to those for this blog's domain names.
-
-![mitm trace](../images/100/mitm-trace.jpg?v=20260706)
-
-Proxy tools typically do not capture *localhost* requests. Although you may be able to get a capture working, the most productive option is to use HTTPS URLs with real-world domain names. I use HTTPS for all of this blog's code samples.
+You can then browse to internet sites and capture traffic. For this blog's components, I set a filter expression of *~d authsamples|cognito* to limit the rendered traffic to requests that contain those strings in their hostnames. Proxy tools may not capture *localhost* requests, which is another reason to use HTTPS domain based URLs.
 
 ### Automated Setup
 
@@ -72,11 +62,11 @@ def load(loader):
     ctx.options.view_filter = "~d authsamples|cognito"
 ```
 
-Next, I perform any environment specific configuration, explained in the following sections. I then debug HTTPS messages for the components of interest. Finally, when I finish debugging, I run the *stop.sh* script to free resources.
+Next, I perform any environment specific configuration, explained in the following sections. I then debug HTTPS messages for the components of interest. Finally, when I finish debugging, I run the *stop.sh* script to free resources, and revert the system proxy.
 
 ### Debug the Initial SPA and API
 
-First, edit the API configuration for this blog's <a href='basicspa-execution.mdx'>initial SPA and API code sample</a> and set *useProxy=true*:
+For this blog's API code samples, I activate the setting *useProxy=true* and set the proxy URL:
 
 ```json
 {
@@ -95,18 +85,15 @@ First, edit the API configuration for this blog's <a href='basicspa-execution.md
 }
 ```
 
-Then run the code sample with the following commands so that mitmproxy captures outgoing OAuth requests from the API. Setting *NODE_TLS_REJECT_UNAUTHORIZED* is a quick way to get the sample's Node.js API to trust outbound SSL connections that the proxy creates. I say more about SSL trust configuration in the next post.
+If you get problems due to the use of untrusted *mitmproxy* SSL certificates, a quick solution is to apply a setting in the API's *start.sh* script before starting the API. I say more about SSL trust configuration in the next post.
 
 ```bash
 export NODE_TLS_REJECT_UNAUTHORIZED=0
-git clone https://github.com/gary-archer/oauth.websample1
-cd oauth.websample1
-./start.sh
 ```
 
 After you authenticate in the SPA you see the following request from the API's JWT library to the authorization server's JWKS URI, to download token signing public keys:
 
-![mitm jwks](../images/100/mitm-jwks.jpg?v=20240714)
+![mitm jwks](../images/100/mitm-jwks.jpg?v=20261223)
 
 ### HTTP Proxying Mechanics
 
@@ -197,7 +184,7 @@ export class HttpProxy {
 
 ### Proxy Settings for .NET APIs
 
-In later posts I provide an <a href='net-core-code-sample-overview.mdx'>OAuth Secured .NET API</a>. Outbound calls use a custom *HttpClientHandler* to support HTTP proxy integration:
+In later posts I provide an <a href='net-core-code-sample-overview.mdx'>OAuth Secured .NET API</a>. An HTTP client that makes outbound requests can use a custom *HttpClientHandler* that integrates with an HTTP proxy:
 
 ```csharp
 public sealed class HttpProxy
@@ -220,37 +207,6 @@ public sealed class HttpProxy
         }
 
         return handler;
-    }
-}
-```
-
-The .NET code then wires up the custom handler to the *HttpClient* class that sends HTTPS requests:
-
-```csharp
-public async Task<IEnumerable<Claim>> GetUserInfoAsync(string accessToken)
-{
-    try
-    {
-        using (var client = new HttpClient(this.httpProxy.GetHandler()))
-        {
-            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-            var request = new HttpRequestMessage(HttpMethod.Get, this.configuration.ClaimsCache.UserInfoEndpoint);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-            var response = await client.SendAsync(request);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var status = (int)response.StatusCode;
-                var text = await response.Content.ReadAsStringAsync();
-                throw ErrorUtils.FromUserInfoError(status, text, this.configuration.ClaimsCache.UserInfoEndpoint);
-            }
-
-            return ClaimsReader.UserInfoClaims(json);
-        }
-    }
-    catch (Exception ex)
-    {
-        throw ErrorUtils.FromUserInfoError(ex, this.configuration.ClaimsCache.UserInfoEndpoint);
     }
 }
 ```
@@ -287,9 +243,7 @@ In later posts I use [Electron](https://electronjs.org/) to develop <a href='des
 | Main Process | The main process follows Node.js rules if it needs to make outgoing connections. |
 | Renderer Process | The renderer process uses the Chromium Browser, which by default inherits proxy settings from the system proxy. |
 
-It is also possible to override the system proxy settings via [Electron Command Line Overrides](https://www.electronjs.org/docs/api/command-line-switches):
-
-![electron proxy flags](../images/100/electron-proxy-flags.jpg)
+It is also possible to override the system proxy settings via [Electron Command Line Overrides](https://www.electronjs.org/docs/api/command-line-switches).
 
 ### Command Line Tools
 
@@ -323,13 +277,11 @@ Use of HTTP proxy tools for mobile apps is more intricate, involving quirks of b
 
 ### Advanced Features
 
-An HTTP proxy tool also enables you to [modify in-flight OAuth requests and responses](https://docs.mitmproxy.org/stable/mitmproxytutorial-modifyrequests/), sometimes called *setting a breakpoint*. You do so by typing a filter expression into the *intercept* window.
-
-In the following screenshot I used the expression *~u /token*, for a request from the SPA to the authorization server's token endpoint. I then altered the client ID and submitted the request, to simulate a misconfigured client:
+An HTTP proxy tool also enables you to [modify in-flight OAuth requests and responses](https://docs.mitmproxy.org/stable/mitmproxytutorial-modifyrequests/), sometimes called *setting a breakpoint*. You do so by typing a filter expression into the *intercept* window. In the following screenshot I used the expression *~u /token*, to intercept requests from the SPA to the authorization server's token endpoint. I altered the PKCE code verifier and then allowed the request to resume:
 
 ![proxy breakpoint](../images/100/proxy-breakpoint.jpg?v=20260706)
 
-This type of technique can be used to verify that your OAuth client processes OAuth *error* and *error_description* fields correctly. This blog's frontend applications handle OAuth errors and render details in a way that helps to enable fast problem resolution:
+This type of technique can be useful to verify that your OAuth client correctly handles malformed requests, or OAuth error responses from the authorization server or security library. This blog's frontend applications handle OAuth errors and render details in a way that helps to enable fast problem resolution:
 
 ![breakpoint error result](../images/100/breakpoint-error-result.jpg?v=20251230)
 

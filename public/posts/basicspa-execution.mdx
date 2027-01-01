@@ -109,11 +109,7 @@ fi
 
 The first child terminal uses the Rolldown tool to build the SPA's TypeScript code into JavaScript bundles that the browser can execute. It then run a development web server on port 443 to serve HTML, CSS and JavaScript as web static content:
 
-![Running SPA](../images/30/running-spa.jpg?v=20261205)
-
 The second child terminal runs the API, which runs on a low privilege port of 8000. The SPA calls the API via its external URL, which routes the request through the API gateway to the API:
-
-![Running API](../images/30/running-api.jpg?v=20261223)
 
 ### Step 6: Sign In to the SPA
 
@@ -129,11 +125,7 @@ Once user authentication completes, the SPA renders hard coded fictional data re
 
 ![List view](../images/30/list-view.jpg?v=20261223)
 
-The first API call is to *https://api.authsamples-dev.com:444/investments/companies*, and if you browse there directly you get a 401 response, since direct browsing to APIs does not send an OAuth access token:
-
-![API browser access](../images/30/browse-to-api.jpg?v=20261223)
-
-To enable the SPA to successfully call APIs, the API gateway implements [Cross Origin Request Sharing](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS), to grant only the SPA's domain the cross-origin permissions to call the API.
+The first API call is to *https://api.authsamples-dev.com:444/investments/companies*, and if you browse there directly you get a 401 response, since direct browsing to APIs does not send an OAuth access token. To enable the SPA to successfully call APIs, the API gateway implements [Cross Origin Request Sharing](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS), to grant only the SPA's domain the cross-origin permissions to call the API.
 
 ### Step 8: Run Navigation Actions
 
