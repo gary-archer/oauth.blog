@@ -19,7 +19,7 @@ I first create an asymmetric private key and long-lived public certificate for a
 ```bash
 DOMAIN='example'
 
-openssl ecparam -name prime256v1 -genkey -noout -out $DOMAIN.ca.key
+openssl ecparam -name secp384r1 -genkey -noout -out $DOMAIN.ca.key
 
 openssl req \
     -x509 \
@@ -48,7 +48,7 @@ Next, I run commands to create an SSL private key and public certificate:
 - Save the SSL key and certificate to a password protected PKCS#12 file with a *.p12* extension.
 
 ```bash
-openssl ecparam -name prime256v1 -genkey -noout -out $DOMAIN.ssl.key
+openssl ecparam -name secp384r1 -genkey -noout -out $DOMAIN.ssl.key
 
 openssl req \
     -new \
@@ -61,7 +61,7 @@ openssl x509 -req \
     -CA "$DOMAIN.ca.crt" \
     -CAkey "$DOMAIN.ca.key" \
     -out "$DOMAIN.ssl.crt" \
-    -sha256 \
+    -sha384 \
     -days 365 \
     -extfile extensions.cnf \
     -extensions server_ext

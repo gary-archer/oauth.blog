@@ -35,7 +35,7 @@ The test configuration that points to a mock JWKS URI can be considered one of t
     "oauth": {
         "issuer":               "https://login.authsamples-dev.com",
         "audience":             "https://api.authsamples.com",
-        "algorithm":            "ES256",
+        "algorithm":            "ES384",
         "scope":                "investments",
         "jwksEndpoint":         "https://login.authsamples-dev.com:444/.well-known/jwks.json",
         "userInfoEndpoint":     "https://login.authsamples-dev.com:444/oauth2/userInfo",
@@ -44,7 +44,7 @@ The test configuration that points to a mock JWKS URI can be considered one of t
 }
 ```
 
-Where possible, such as for API tests, the API receives access tokens that use the ES256 token signing algorithm, since it a modern secure option that the vast majority of JWT libraries support. When my APIs integrate with AWS Cognito, which only supports the older *RS256* algorithm at the time of writing, I configure the API to expect that algorithm instead.
+Where possible, such as for API tests, the API receives access tokens that use the ES384 token signing algorithm, since it a modern secure option that the vast majority of JWT libraries support. When my APIs integrate with AWS Cognito, which only supports the older *RS256* algorithm at the time of writing, I configure the API to expect that algorithm instead.
 
 ### Integration Tests
 
@@ -92,7 +92,7 @@ export class MockAuthorizationServer {
 
         this.application = express();
         this.httpServer = null;
-        this.algorithm = 'ES256';
+        this.algorithm = 'ES384';
         this.keyId = randomUUID();
         this.keysJson = '';
         this.getJwks = this.getJwks.bind(this);
