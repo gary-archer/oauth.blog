@@ -27,16 +27,7 @@ private static WebApplication CreateApi(Plumbing.Logging.ILoggerFactory loggerFa
     builder.WebHost
         .UseKestrel(options =>
         {
-            options.Listen(IPAddress.Any, configuration.Api.Port, listenOptions =>
-            {
-                if (!string.IsNullOrWhiteSpace(configuration.Api.SslCertificateFileName) &&
-                    !string.IsNullOrWhiteSpace(configuration.Api.SslCertificatePassword))
-                {
-                    listenOptions.UseHttps(
-                        configuration.Api.SslCertificateFileName,
-                        configuration.Api.SslCertificatePassword);
-                }
-            });
+            options.Listen(IPAddress.Any, configuration.Api.Port);
         });
 
     ...
@@ -52,7 +43,6 @@ new CompositionRoot(builder.Services)
     .AddConfiguration(configuration)
     .AddLogging(configuration.Logging, loggerFactory)
     .AddProxyConfiguration(configuration.Api.UseProxy, configuration.Api.ProxyUrl)
-    .AddExtraClaimsProvider(new ExtraClaimsProvider())
     .Register();
 ```
 

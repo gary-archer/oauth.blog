@@ -285,17 +285,17 @@ This blog uses Electron to provide some <a href='desktop-apps-overview.mdx'>OAut
 Command line tools usually use the default operating system trust store, so that these commands work once the tools trust root certificates:
 
 ```bash
-curl https://api.authsamples-dev.com:446/investments/companies
+curl https://api.authsamples-dev.com:444/investments/companies
 
-openssl s_client -connect api.authsamples-dev.com:446
+openssl s_client -connect api.authsamples-dev.com:444
 ```
 
 When required, you can override the certificate bundle file. The OpenSSL output can provide detailed output on any trust errors.
 
 ```bash
-curl --cacert ~/trusted-ca-certs.crt https://api.authsamples-dev.com:446/investments/companies
+curl --cacert ~/trusted-ca-certs.crt https://api.authsamples-dev.com:444/investments/companies
 
-openssl s_client -CAfile ~/trusted-ca-certs.crt -connect api.authsamples-dev.com:446
+openssl s_client -CAfile ~/trusted-ca-certs.crt -connect api.authsamples-dev.com:444
 ```
 
 ### Trusting a Root Certificate in iOS and Android

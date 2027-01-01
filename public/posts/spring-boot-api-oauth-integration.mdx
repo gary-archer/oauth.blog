@@ -65,7 +65,7 @@ The API uses a JSON configuration file with the following OAuth settings, which 
 {
   "oauth": {
     "issuer":       "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-    "audience":     "",
+    "audience":     "https://api.authsamples.com",
     "algorithm":    "RS256",
     "scope":        "https://api.authsamples.com/investments",
     "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json"
@@ -98,7 +98,7 @@ The API receives an access token with the following payload to restrict the clie
 }
 ```
 
-The API processes the JWT access token to receive the main claims. The API then does some more advanced work to look up additional values that I want to treat like claims in the API code. The goal is to set up the API's business logic with a useful claims principal.
+The API processes the JWT access token to receive the main claims. The API then does some more advanced work to look up additional attributes that I use in the API's authorization logic. The goal is to set up the API's business logic with a useful claims principal.
 
 ### Custom Authentication Filter
 
@@ -254,17 +254,21 @@ The claims principal for the sample API deals with some custom fields shown here
 In code the *ClaimsPrincipal* class is represented as follows, consisting of type safe objects:
 
 ```java
-public class ClaimsPrincipal implements AuthenticatedPrincipal {
+public class ClaimsPrincipal {
 
     @Getter
-    private final JwtClaims jwtClaims;
+    private final JwtClaims jwt;
 
     @Getter
-    private final ExtraClaims extraClaims;
+    private final ExtraAuthorizationData extraData;
 
-    public ClaimsPrincipal(JwtClaims jwtClaims, ExtraClaims extraClaims) {
-        this.jwtClaims = jwtClaims;
-        this.extraClaims = extraClaims;
+    public ClaimsPrincipal(JwtClaims jwtClaims, ExtraAuthorizationData extraData) {
+        this.jwt = jwtClaims;
+        this.extraData = extraData;
+    }
+
+    public String getSubject() {
+        return ClaimsReader.getStringClaim(this.jwt, "sub");
     }
 }
 ```
@@ -293,7 +297,7 @@ private boolean isUserAuthorizedForCompany(Company company) {
 
 ### OAuth Filter
 
-An *OAuthFilter* class encapsulates the overall OAuth work and deals with injecting claims into the claims principal when needed. In Spring it is also possible to add extra claims in a custom [JwtAuthenticationConverter](https://www.baeldung.com/spring-security-map-authorities-jwt#using_custom_jwtauthenticationconverter).
+An *OAuthFilter* class encapsulates the overall OAuth work and deals with injecting extra attributes into the claims principal when needed. In Spring it is also possible to add extra values in a custom [JwtAuthenticationConverter](https://www.baeldung.com/spring-security-map-authorities-jwt#using_custom_jwtauthenticationconverter).
 
 ```java
 public ClaimsPrincipal execute(HttpServletRequest request) {
@@ -304,17 +308,15 @@ public ClaimsPrincipal execute(HttpServletRequest request) {
     }
 
     var jwtClaims = this.tokenValidator.execute(accessToken);
-
     String accessTokenHash = DigestUtils.sha256Hex(accessToken);
-    var extraClaims = this.cache.getItem(accessTokenHash);
-    if (extraClaims != null) {
-        return new ClaimsPrincipal(jwtClaims, extraClaims);
+    var extraData = this.cache.getUserAttributes(accessTokenHash);
+    if (extraData != null) {
+        return new ClaimsPrincipal(jwtClaims, extraData);
     }
 
-    extraClaims = this.extraClaimsProvider.lookupExtraClaims(jwtClaims);
-    this.cache.setItem(accessTokenHash, extraClaims, ClaimsReader.getExpiryClaim(jwtClaims));
- 
-    return new ClaimsPrincipal(jwtClaims, extraClaims);
+    extraData = this.authorizationDataProvider.get(jwtClaims);
+    this.cache.setUserAttributes(accessTokenHash, extraData, ClaimsReader.getExpiryClaim(jwtClaims));
+    return new ClaimsPrincipal(jwtClaims, extraData);
 }
 ```
 
@@ -339,7 +341,7 @@ In total, the API may return the following OAuth-related HTTP status codes:
 | ------ | ----------- |
 | 401 | The access token is missing, invalid or expired. |
 | 403 | The access token does not contain a required scope. |
-| 404 | The API's claims do not allow access to a requested resource so the API returns a *Not Found for User* error. |
+| 404 | Authorization does not allow access to a requested resource so the API returns a *Not Found for User* error. |
 | 500 | A technical problem during OAuth processing, such as a network error downloading JWKS keys. |
 
 When the API fails to download the JWKS it returns the following type of response body to the client:

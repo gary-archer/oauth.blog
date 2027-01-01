@@ -12,7 +12,7 @@ The earlier <a href='api-architecture-node.mdx'>Node.js API</a> used the Express
 
 ### Run the Code
 
-When you run *npm start* to run the API for development, a helper module runs two child processes. The first child process runs the Rolldown bundler in watch mode. The second child process runs Serverless Offline, which provides HTTPS entry points for the API, translates incoming requests to the lambda format and then calls lambda handlers, to invoke the bundled code.
+When you run the *start.sh* script to run the API for development, a helper module runs two child processes. The first child process runs the Rolldown bundler in watch mode. The second child process runs Serverless Offline, which runs the API on port 8000 in a similar way to the Express HTTP server. Serverless Offline also translates incoming requests to the lambda format and then calls lambda handlers, to invoke the bundled code.
 
 ```typescript
 const server = spawn(
@@ -56,6 +56,8 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 ```
 
+The start script also runs the Apache APISIX API gateway, which provides a public HTTPS API base URL for development. Test clients can therefore call the API with a real-world URL of *https://api.authsamples-dev.com:444/investments*.
+
 ### Lambda Entry Points
 
 During the first API request, AWS or Serverless Offline creates a *LambdaInstance*, which is used to process that request and multiple subsequent requests. Lambda handlers which have an equivalent role to REST controller endpoints. During a request, the lambda resolves a service object that implements business logic. Cross cutting concerns execute before and after the lambda base handler.
@@ -89,20 +91,16 @@ export class LambdaInstance {
         try {
 
             const configuration = this.loadConfiguration();
+            loggerFactory.configure(configuration.logging);
+
             const parentContainer = new Container();
-
-            const httpProxy = new HttpProxy(configuration.api.useProxy, configuration.api.proxyUrl);
-            await httpProxy.initialize();
-
             new CompositionRoot(parentContainer)
                 .addConfiguration(configuration)
-                .addHttpProxy(httpProxy)
-                .addExtraClaimsProvider(new ExtraClaimsProviderImpl())
                 .register();
 
             const childContainerMiddleware = new ChildContainerMiddleware(parentContainer);
             const loggerMiddleware = new LoggerMiddleware(loggerFactory);
-            const exceptionMiddleware = new ExceptionMiddleware(configuration.logging);
+            const exceptionMiddleware = new ExceptionMiddleware(loggerFactory, configuration.logging, configuration.oauth);
             const authenticationMiddleware = new AuthenticationMiddleware(configuration.oauth);
             const customHeaderMiddleware = new CustomHeaderMiddleware(configuration.logging.apiName);
 

@@ -72,7 +72,6 @@ new CompositionRoot(this.parentContainer)
     .addConfiguration(this.configuration)
     .addLogging(this.loggerFactory)
     .addProxyConfiguration(this.configuration.api.useProxy, this.configuration.api.proxyUrl)
-    .addExtraClaimsProvider(new ExtraClaimsProviderImpl())
     .register();
 ```
 

@@ -34,7 +34,6 @@ public void initialize(ConfigurableApplicationContext context) {
 
     this.configureHttpListener(configuration.getApi());
     this.configureHttpDebugging(configuration.getApi());
-    this.configureSsl(configuration);
 
     var container = context.getBeanFactory();
     container.registerScope(CustomRequestScope.NAME, new CustomRequestScope());
@@ -42,7 +41,6 @@ public void initialize(ConfigurableApplicationContext context) {
      new CompositionRoot(container)
         .addConfiguration(configuration)
         .addLogging(configuration.getLogging(), loggerFactory)
-        .addExtraClaimsProvider(new ExtraClaimsProviderImpl(container))
         .register();
 }
 ```

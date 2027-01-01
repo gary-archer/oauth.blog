@@ -4,7 +4,7 @@ In the previous post I explained how to run this blog's <a href='net-core-code-s
 
 ### .NET API Defaults
 
-By default .NET uses a framework based approach to OAuth security, where you add the [JwtBearer Middleware](https://www.nuget.org/packages/Microsoft.AspNetCore.Authentication.JwtBearer), then other details are looked up from the OpenID Connect metadata endpoint. For AWS Cognito, which does not include an API audience claim in access tokens, this can be done as follows:
+By default .NET uses a framework based approach to OAuth security, where you add the [JwtBearer Middleware](https://www.nuget.org/packages/Microsoft.AspNetCore.Authentication.JwtBearer), then other details are looked up from the OpenID Connect metadata endpoint.
 
 ```csharp
 var builder = WebApplication.CreateBuilder();
@@ -16,10 +16,6 @@ builder.Services
     {
         options.Authority = this.configuration.IssuerBaseUrl;
         options.Audience = this.configuration.Audience;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateAudience = false
-        };
     })
     .AddAuthorization(options =>
     {
@@ -81,11 +77,10 @@ The API uses a JSON configuration file with the following OAuth settings, which 
 {
   "oauth": {
     "issuer":       "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
-    "audience":     "",
+    "audience":     "https://api.authsamples.com",
     "algorithm":    "RS256",
     "scope":        "https://api.authsamples.com/investments",
     "jwksEndpoint": "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9/.well-known/jwks.json"
-    
   }
 }
 ```
@@ -115,7 +110,7 @@ The API receives an access token with the following payload to restrict the clie
 }
 ```
 
-The API processes the JWT access token to receive the main claims. The API then does some more advanced work to look up additional values that I want to treat like claims in the API code. The goal is to set up the API's business logic with a useful claims principal.
+The API processes the JWT access token to receive its claims. The API then does some more advanced work to look up additional attributes that I use in the API's authorization logic. The goal is to set up the API's business logic with a useful claims principal.
 
 ### Custom Authentication Handler
 
@@ -249,16 +244,16 @@ In code the *ClaimsPrincipal* class is represented as follows, consisting of typ
 ```csharp
 public class CustomClaimsPrincipal : ClaimsPrincipal
 {
-    public CustomClaimsPrincipal(JwtClaims jwtClaims, ExtraClaims extraClaims)
-        : base(GetClaimsIdentity(jwtClaims, extraClaims))
+    public CustomClaimsPrincipal(JwtClaims jwtClaims, ExtraAuthorizationData extraData, ClaimsIdentity identity)
+        : base(identity)
     {
-        this.JwtClaims = jwtClaims;
-        this.ExtraClaims = extraClaims;
+        this.Jwt = jwtClaims;
+        this.ExtraData = extraData;
     }
 
-    public JwtClaims JwtClaims { get; private set; }
+    public JwtClaims Jwt { get; private set; }
 
-    public ExtraClaims ExtraClaims { get; private set; }
+    public ExtraAuthorizationData ExtraData { get; private set; }
 }
 ```
 
@@ -279,38 +274,35 @@ private bool IsUserAuthorizedForCompany(Company company)
         return false;
     }
 
-    return this.claims.ExtraClaims.Regions.Any(ur => ur == company.Region);
+    return this.claims.ExtraData.Regions.Any(ur => ur == company.Region);
 }
 ```
 
 ### OAuth Filter
 
-The *OAuthFilter* object encapsulates the overall OAuth work and deals with injecting claims into the claims principal when needed. In .NET it is also possible to add extra claims in an [OnTokenValidated](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.jwtbearer.jwtbearerevents.ontokenvalidated) event handler.
+The *OAuthFilter* object encapsulates the overall OAuth work and deals with injecting extra attributes into the claims principal when needed. In .NET it is also possible to add extra values in an [OnTokenValidated](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.jwtbearer.jwtbearerevents.ontokenvalidated) event handler.
 
 ```csharp
-public sealed class OAuthFilter
+public async Task<CustomClaimsPrincipal> ExecuteAsync(HttpRequest request)
 {
-    public async Task<CustomClaimsPrincipal> ExecuteAsync(HttpRequest request)
+    var accessToken = BearerToken.Read(request);
+    if (string.IsNullOrWhiteSpace(accessToken))
     {
-        var accessToken = BearerToken.Read(request);
-        if (string.IsNullOrWhiteSpace(accessToken))
-        {
-            throw ErrorFactory.CreateClient401Error("No access token was received in the bearer header");
-        }
-
-        var jwtClaims = await this.accessTokenValidator.ValidateTokenAsync(accessToken);
-
-        var accessTokenHash = this.Sha256(accessToken);
-        var extraClaims = await this.cache.GetItemAsync(accessTokenHash);
-        if (extraClaims != null)
-        {
-            return this.CreateClaimsPrincipal(jwtClaims, extraClaims);
-        }
-
-        extraClaims = await this.extraClaimsProvider.LookupExtraClaimsAsync(jwtClaims, request.HttpContext.RequestServices);
-        await this.cache.SetItemAsync(accessTokenHash, extraClaims, jwtClaims.Exp);
-        return this.CreateClaimsPrincipal(jwtClaims, extraClaims);
+        throw ErrorFactory.CreateClient401Error("No access token was received in the bearer header");
     }
+
+    var jwtClaims = await this.accessTokenValidator.ValidateTokenAsync(accessToken);
+    var accessTokenHash = this.Sha256(accessToken);
+    var extraData = await this.cache.GetUserAttributesAsync(accessTokenHash);
+    if (extraData != null)
+    {
+        return this.CreateClaimsPrincipal(jwtClaims, extraData);
+    }
+
+    extraData = await this.authorizationDataProvider.GetAsync(jwtClaims, request.HttpContext.RequestServices);
+    var exp = ClaimsReader.GetIntegerClaim(jwtClaims, ClaimNames.Exp);
+    await this.cache.SetUserAttributesAsync(accessTokenHash, extraData, exp);
+    return this.CreateClaimsPrincipal(jwtClaims, extraData);
 }
 ```
 
@@ -335,7 +327,7 @@ In total, the API may return the following OAuth-related HTTP status codes:
 | ------ | ----------- |
 | 401 | The access token is missing, invalid or expired. |
 | 403 | The access token does not contain a required scope. |
-| 404 | The API's claims do not allow access to a requested resource so the API returns a *Not Found for User* error. |
+| 404 | Authorization does not allow access to a requested resource so the API returns a *Not Found for User* error. |
 | 500 | A technical problem during OAuth processing, such as a network error downloading JWKS keys. |
 
 When the API fails to download the JWKS it returns the following type of response body to the client:
