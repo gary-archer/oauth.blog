@@ -6,40 +6,40 @@ Previously I explained the <a href='final-nodeapi-coding-key-points.mdx'>Final .
 
 The goal of the Java API is to implement this blog's <a href='api-platform-design.mdx'>API Architecture Goals</a> and use cloud native deployment. Readers of this blog can then easily run a <a href='quick-start.mdx'>Frontend Code Sample</a> on their local computer, to understand the OAuth application lifecycle. That lifecycle includes tricky aspects like handling token expiry events when sending concurrent API requests.
 
-### API Behaviour
-
 This blog's API has a couple of simple endpoints that return mock data for a money-based theme of investments. The API aims to be visual and serves this blog's apps, such as the <a href='how-to-run-the-react-js-spa.mdx'>Final SPA</a> below. Running both together ensures that the API is client-focused and enables you to focus on API logs that the client generates.
 
 ![spa and api](../images/350/spa-and-api.jpg?v=20261223)
 
-### API Internet URLs
+### API Hosting
 
-When you deploy an API to the internet, you typically host it behind an API gateway and may give the API a path prefix. This blog's final APIs uses a prefix of *investments*. When the API gateway receives incoming requests, it matches them to an API subdomain and strips the path prefix before forwarding the request to the API. The following example Kong API gateway API route demonstrates the approach.
+When you deploy an API to the internet, you host it behind an API gateway, which provides the API's internet HTTPS URL. The API gateway typically assigns the API a path prefix. This blog's final APIs uses a prefix of *investments*. When the API gateway receives incoming requests, it matches them to an API subdomain and strips the path prefix before forwarding the request to the API.
+
+This blog's APIs run on port 8000 during development, and can use the entire path space under *http://localhost:8000*. I also use an <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a>, where I run the Apache APISIX API gateway in Docker to provide a public HTTPS URL. I can then run real-world tests against the API by calling it with a base URL of *https://api.authsamples-dev.com:444/investments*.
 
 ```yaml
-services:
-- name: finalapi
-  url: http://investments-api:3000
-  routes:
-  - name: finalapi-route
+ssls:
+  - id: wildcard-cert
+    cert: $env://SERVER_CERT
+    key: $env://SERVER_KEY
+    snis:
+      - "*.authsamples-dev.com"
+routes:
+  - id: api-route
     hosts:
-    - api.authsamples.com
-    paths:
-    - /investments
-    strip_path: true
+      - api.authsamples-dev.com
+    uri: "/investments*"
+    upstream:
+      type: roundrobin
+      nodes:
+        host.docker.internal:8000: 1
+    plugins:
+      proxy-rewrite:
+        regex_uri:
+          - "^/investments/*(.*)"
+          - "/$1"
+
+#END
 ```
-
-
-### API Local URLs
-
-During development, this blog's final APIs use endpoints without a path prefix. I create an API client for [JUnit](https://github.com/junit-team/junit-framework) automated tests and use the API client to call the following URLs during integration tests and a load test. 
-
-| Component | Base URL |
-| --------- | -------- |
-| API | *https://api.authsamples-dev.com:446* |
-| Mock Authorization Server | *https://login.authsamples-dev.com:447* |
-
-API tests get user-level access tokens to call the API and verify OAuth security logic. The API accepts mock access tokens when you point it to a mock authorization server.
 
 ### Step 1: Get the Code
 
@@ -53,40 +53,39 @@ git clone https://github.com/gary-archer/oauth.apisample.javaspringboot
 
 ### Step 2: Run the API
 
-Next, run the API, which does not require administrator privileges:
+Next, run the API:
 
 ```bash
 ./start.sh
 ```
 
-The Spring Boot HTTP server then listens on HTTPS port 446:
-
-![running api](../images/350/running-api.jpg?v=20251121)
-
-You can then navigate to the following URL in a browser without any SSL trust warnings:
+The Spring Boot HTTP server then listens on HTTPS port 8000 and you should be able to navigate to the HTTPS public URL in a browser without any SSL trust warnings:
 
 ```markdown
 https://api.authsamples-dev.com:446/companies
 ```
 
-![browse to api](../images/350/browse-to-api.jpg?v=20261223)
-
-
 ### Step 3: Run Integration Tests
 
-To run JUnit tests, the API must be pointed to a mock authorization server, so must run with a test configuration. Stop the API if it is running, then re-run it via the following command:
+To run tests, you must run the API with a configuration that points to a mock authorization server. To do so, stop the API and re-run it with the following command:
 
 ```bash
 ./testsetup.sh
 ```
 
-Next, run tests with the following command:
+Then run tests with the following command:
 
 ```bash
 ./integration_tests.sh
 ```
 
-The test startup first hosts an HTTPS JWKS URI. A number of tests then make OAuth-secured API requests. These tests focus on the API's main security behaviours:
+The test startup first hosts a JWKS URI on HTTP port 8001. The API gateway exposes the JWKS at the following HTTPS URL:
+
+```markdown
+https://login.authsamples-dev.com:444/.well-known/jwks.json
+```
+
+I then run a suite of <a href='api-automated-tests.mdx'>API Automated Tests</a>, that make OAuth-secured API requests with user level access tokens, to cover the API's full security logic:
 
 ![test results](../images/350/test-results.jpg?v=20240915)
 
@@ -101,8 +100,6 @@ While the API runs with a test configuration you can also run a basic load test 
 The test fires batches of 5 concurrent requests at a time and also intentionally rehearses certain types of error. The expected result is 3 errors from a total of 100 requests:
 
 ![load test](../images/350/load-test.jpg?v=20240915)
-
-The <a href='api-automated-tests.mdx'>API Automated Tests</a> post explains how tests get user level tokens without running a full authorization code flow.
 
 ### Step 5: Run a Frontend Client
 

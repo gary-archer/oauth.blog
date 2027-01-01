@@ -6,41 +6,40 @@ Previously I explained this blog's <a href='cdn-static-content-delivery.mdx'>Web
 
 The goal of the Serverless API is to implement this blog's <a href='api-platform-design.mdx'>API Architecture Goals</a> and also use low cost cloud hosting. Readers of this blog can then easily run a <a href='quick-start.mdx'>Frontend Code Sample</a> on their local computer, to understand the OAuth application lifecycle. That lifecycle includes tricky aspects like handling token expiry events when sending concurrent API requests.
 
-### API Behaviour
-
 The Serverless API behaves equivalently to the earlier <a href='api-architecture-node.mdx'>Node.js Express API</a>. The API has a couple of simple endpoints that return mock data for a money-based theme of investments. The API aims to be visual and serves this blog's apps, such as the <a href='how-to-run-the-react-js-spa.mdx'>Final SPA</a> below. If required, you can run both the API and a client, to ensure that the API is client-focused and to view API logs that the client generates.
 
 ![spa and api](../images/620/spa-and-api.jpg?v=20261223)
 
+### API Hosting
 
-### API Internet URLs
+When you deploy an API to the internet, you host it behind an API gateway, which provides the API's internet HTTPS URL. The API gateway typically assigns the API a path prefix. This blog's final APIs uses a prefix of *investments*. When the API gateway receives incoming requests, it matches them to an API subdomain and strips the path prefix before forwarding the request to the API.
 
-When you deploy an API to the internet, you typically host it behind an API gateway and may give the API a path prefix. This blog's final APIs uses a prefix of *investments*. When the API gateway receives incoming requests, it matches them to an API subdomain and strips the path prefix before forwarding the request to the API. The following example Kong API gateway API route demonstrates the approach.
+This blog's APIs run on port 8000 during development, and can use the entire path space under *http://localhost:8000*. I also use an <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a>, where I run the Apache APISIX API gateway in Docker to provide a public HTTPS URL. I can then run real-world tests against the API by calling it with a base URL of *https://api.authsamples-dev.com:444/investments*.
 
 ```yaml
-services:
-- name: finalapi
-  url: http://investments-api:3000
-  routes:
-  - name: finalapi-route
+ssls:
+  - id: wildcard-cert
+    cert: $env://SERVER_CERT
+    key: $env://SERVER_KEY
+    snis:
+      - "*.authsamples-dev.com"
+routes:
+  - id: api-route
     hosts:
-    - api.authsamples.com
-    paths:
-    - /investments
-    strip_path: true
+      - api.authsamples-dev.com
+    uri: "/investments*"
+    upstream:
+      type: roundrobin
+      nodes:
+        host.docker.internal:8000: 1
+    plugins:
+      proxy-rewrite:
+        regex_uri:
+          - "^/investments/*(.*)"
+          - "/$1"
+
+#END
 ```
-
-
-### API Local URLs
-
-During development, this blog's final APIs use endpoints without a path prefix. I create an API client for [Vitest](https://github.com/vitest-dev/vitest) automated tests and use the API client to call the following URLs during integration tests and a load test. 
-
-| Component | Base URL |
-| --------- | -------- |
-| API | *https://api.authsamples-dev.com:446* |
-| Mock Authorization Server | *https://login.authsamples-dev.com:447* |
-
-API tests get user-level access tokens to call the API and verify OAuth security logic. The API accepts mock access tokens when you point it to a mock authorization server.
 
 ### Step 1: Get the Code
 
@@ -91,33 +90,25 @@ functions:
                 id: true
 ```
 
-By default, the Serverless Framework requires you to use the *sls invoke* command to run lambdas on a development computer. Input and output payloads must use a lambda specific format. During development, I use [Serverless Offline](https://github.com/dherault/serverless-offline) to enable clients to call local HTTPS endpoints in the same way as they call deployed HTTPS endpoints.
+By default, the Serverless Framework requires you to use the *sls invoke* command to run lambdas on a development computer. Input and output payloads must use a lambda specific format. For a more productive setup, I use [Serverless Offline](https://github.com/dherault/serverless-offline) as a development HTTP server.
 
 ### Step 3: Run the API
 
-You can run the API locally with the following command, which does not require administrator privileges:
+Next, run the API:
 
 ```bash
 ./start.sh
 ```
 
-Serverless Offline then exposes the API's HTTPS endpoints on port 446:
-
-![running api](../images/620/running-api.jpg?v=20240915)
-
-You can then use local URLs such as the following to call the API, which requires a user level access token:
+Serverless Offline then listens on HTTPS port 8000 and you should be able to navigate to the HTTPS public URL in a browser without any SSL trust warnings:
 
 ```markdown
 https://api.authsamples-dev.com:446/companies
 ```
 
-In AWS it is common to use a [Lambda Authorizer](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html) to implement security only at the internet entry point. Secure values such as claims are then simply forwarded to lambdas in plain HTTP headers. This is not the most secure design. APIs also lose track of the incoming access token, so the security does not scale correctly, since a lambda cannot call an upstream API with a correct access token. 
-
-To resolve these issues, the serverless API code sample implements OAuth security within the lambda function's code. To call the API locally, I use integration tests that send user-level access tokens.
-
 ### Step 4: Run Integration Tests
 
-To run tests, you must run the API with a configuration that points to a mock authorization server. Stop the API if it is running, then re-run it via this command:
+To run tests, you must run the API with a configuration that points to a mock authorization server. To do so, stop the API and re-run it with the following command:
 
 ```bash
 ./testsetup.sh
@@ -129,7 +120,13 @@ Then run tests with the following command:
 ./integration_tests.sh
 ```
 
-The test startup first hosts an HTTPS JWKS URI. A number of tests then make OAuth-secured API requests. These tests focus on the API's main security behaviours:
+The test startup first hosts a JWKS URI on HTTP port 8001. The API gateway exposes the JWKS at the following HTTPS URL:
+
+```markdown
+https://login.authsamples-dev.com:444/.well-known/jwks.json
+```
+
+I then run a suite of <a href='api-automated-tests.mdx'>API Automated Tests</a>, that make OAuth-secured API requests with user level access tokens, to cover the API's full security logic:
 
 ![test results](../images/620/tests.jpg)
 
@@ -144,8 +141,6 @@ While the API runs with a test configuration you can also run a basic load test 
 The test fires batches of 5 concurrent requests at a time and also intentionally rehearses certain types of error. The expected result is 3 errors from a total of 100 requests:
 
 ![load test](../images/620/loadtest.jpg)
-
-The <a href='api-automated-tests.mdx'>API Automated Tests</a> post explains how tests get user level tokens without running a full authorization code flow.
 
 ### Step 6: Run a Frontend Client
 
