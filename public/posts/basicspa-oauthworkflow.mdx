@@ -2,7 +2,7 @@
 
 In the previous post I explained <a href='basicspa-execution.mdx'>How to Run the Basic SPA Sample</a>. This post takes a closer look at HTTP messages in an end-to-end flow between the SPA, authorization server and API. These messages highlight some OAuth behaviours of the authorization code flow, but also deal with error handling and cross origin requests.
 
-### Development Domains
+### OAuth Development Domains
 
 This blog provides an <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> that enables early thinking about deployments. It uses the following domains on a development computer. Components that run locally use a fictional parent domain of *authsamples-dev.com*, to indicate that they run in a development environment. Meanwhile, the authorization server uses a real internet hosted domain associated to my AWS account.
 
@@ -18,7 +18,20 @@ To ensure the correct behavior and support troubleshooting, I like to visualize 
 
 The sample first downloads configuration settings from the server, to avoid hard coding these details in JavaScript. The configuration includes public OAuth settings sent in browser requests, so these values are safe to download to JavaScript.
 
-![Configuration Download](../images/40/config-download.jpg?v=20261223)
+```json
+{
+    "app": {
+        "apiBaseUrl": "https://api.authsamples-dev.com:444/investments"
+    },
+    "oauth": {
+        "authority":   "https://cognito-idp.eu-west-2.amazonaws.com/eu-west-2_CuhLeqiE9",
+        "clientId":    "hje94a2jj3lgkobkh57ikenhh",
+        "redirectUri": "https://www.authsamples-dev.com/callback",
+        "resource":    "https://api.authsamples.com",
+        "scope":       "openid profile https://api.authsamples.com/investments"
+    }
+}
+```
 
 ### Step 2. SPA Initiates an Authorization Redirect
 
@@ -28,13 +41,21 @@ The SPA client needs to get an access token with which to call its APIs. The SPA
 
 The authorization server must allow CORS requests from the SPA's web origin. The browser then receives the metadata response, which includes details about the authorization server's capabilities and its OAuth and OpenID Connect endpoints:
 
-![Metadata Download](../images/40/metadata-download.jpg?v=20261223)
+The *oidc-client-ts* library then creates an authorization request URL containing OAuth and OpenID Connect parameters, some of which use URL encoding. Parameters include some randomly generated values, like the *state* parameter. The SPA sets its location to the authorization request URL, to cause a front channel browser redirect to the authorization endpoint of the authorization server.
 
-The *oidc-client-ts* library then creates an authorization request URL containing OAuth and OpenID Connect parameters. Parameters include some randomly generated values, like the *state* parameter. The SPA sets its location to this URL, to cause a front channel browser redirect to the authorization endpoint of the authorization server.
+```markdown
+GET https://login.authsamples.com/oauth2/authorize
+  ?client_id=hje94a2jj3lgkobkh57ikenhh
+  &redirect_uri=https%3A%2F%2Fwww.authsamples-dev.com%2Fcallback
+  &response_type=code
+  &scope=openid+profile+https%3A%2F%2Fapi.authsamples.com%2Finvestments
+  &state=b5e78ec52fa84da3bfbe1be638f79575
+  &code_challenge=F7vHbxrC2sTHHNk61lZVeeWMTg5hRiFeRWWpeUok2mU
+  &code_challenge_method=S256
+  &resource=https%3A%2F%2Fapi.authsamples.com
+```
 
-![Authorization Request](../images/40/authorization-request.jpg?v=20261223)
-
-Authorization servers contain an OAuth client registration containing configuration settings, and only allow the request if the SPA uses the correct *client_id* and *redirect_uri*. The client uses the following scope parameters to request permissions to issue to the access token once user authentication completes:
+Authorization servers contain OAuth client registrations with configuration settings, and only allow the request if the SPA uses the correct *client_id* and *redirect_uri*. This blog's clients use the following *scope* parameters to request API permissions in the access token once user authentication completes:
 
 | Scope | Meaning |
 | ----- | ------- |
@@ -42,7 +63,7 @@ Authorization servers contain an OAuth client registration containing configurat
 | profile | Needed to get the user's name details from the OpenID Connect userinfo endpoint. |
 | investments | Needed to successfully call the example API, which operates on investment scoped resources. |
 
-When using this blog's default authorization server, clients must send a *resource* parameter to get an access token with the example API's required audience. In other authorization servers, I prefer to avoid sending the *resource* parameter, and configure the client's access token audience in the authorization server instead.
+When using this blog's default authorization server, clients must send a *resource* parameter to get an access token with the example API's required audience. In other authorization servers, I prefer to avoid sending the *resource* parameter, and configure the client's access token audience(s) as fixed values in the authorization server.
 
 ### Step 3. User Authenticates at the Authorization Server
 
@@ -54,9 +75,17 @@ In some use cases, you can configure the authorization server to request user co
 
 Once a login completes successfully, the authorization server issues a SSO (single sign-on) cookie to the browser. This is a third-party cookie since the authorization server runs in an unrelated domain from the SPA. In subsequent authorization requests the authorization server knows the user is already signed in when it receives this cookie, and can avoid login prompts.
 
-![User Session Cookie](../images/40/user-session-cookie.jpg?v=20251230)
+```markdown
+set-cookie
+  cognito="H4sIAAAAAAAA/wFzAIz/l3JqKeEiRN1u6HMSmkxvRkBR6dk8l64iBtysy6ECHbWsQ4FHeABKVFmLpMb4YJKS88yXF/yYmH9umJBbUjalJrgEvxjO3vNkM6iPiit5ClrEahMktMK/ZuSZOv076AWFnTd4v2wg40bKn7YCnk7/I5fAqOcRGOBzAAAA.H4sIAAAAAAAA/3v5gsfi0j0ZxtTu7emyvN/mvDOa5mXFa1sYHnP6RPv3BxUAza80aiAAAAA=.3";
+  Max-Age=3600;
+  Domain=login.authsamples.com;
+  Path=/;
+  HttpOnly;
+  Secure; SameSite=Lax
+```
 
-There are a couple of issues with the way cookies are set:
+There are a couple of issues with the way these particular cookies are set:
 
 - I like to configure the authorization server to use *session cookies* that automatically expire when the user closes all browser windows. When the SSO cookie is persistent, as for AWS Cognito, the user is only signed out of the app when the user explicitly logs out. When the app restarts, the user performs a *Single Sign On (SSO)* and is automatically signed in. This is not the behaviour I want.
 
@@ -66,7 +95,11 @@ There are a couple of issues with the way cookies are set:
 
 The authorization server returns an authorization response to the SPA, containing an *authorization code*. The SPA must reload to handle this login response and get tokens.
 
-![Authorization Response](../images/40/authorization-response.jpg?v=20261223)
+```markdown
+GET https://www.authsamples-dev.com/callback
+  ?code=09181fd7-9e52-4acf-ab47-a29a7470ec92
+  &state=b5e78ec52fa84da3bfbe1be638f79575
+```  
 
 The SPA receives the authorization response on its redirect URI, which can be a particular path, and the convention is to use a */callback* path. If the SPA has a stored state in session storage it asks the security library to process the authorization response. The library makes recommended OAuth checks like verifying that the response state parameter matches the request state parameter.
 
@@ -74,13 +107,30 @@ The SPA receives the authorization response on its redirect URI, which can be a 
 
 As part of its response processing, the library makes a direct HTTPS back channel request to the authorization server's token endpoint. This is an *Authorization Code Grant* message, which swaps the code for tokens:
 
-![Authorization Code Grant](../images/40/authorization-code-grant.jpg?v=20261223)
+```markdown
+POST https://login.authsamples.com/oauth2/token
+
+client_id=hje94a2jj3lgkobkh57ikenhh
+&grant_type=authorization_code
+&redirect_uri=https://www.authsamples-dev.com/callback
+&code=09181fd7-9e52-4acf-ab47-a29a7470ec92
+&code_verifier=f69996239e7b4c05b895f6e1f60208ff6aaba10b407847ce9c3074b43e87be180bb89e3e2894436e8b7fff845689e6f9
+&resource=https://api.authsamples.com
+```
 
 When possible, your OAuth clients should provide a credential before they receive tokens, but an SPA has nowhere secure to store such a credential. The SPA is therefore considered a *public client* and gets tokens in a less secure way than *confidential clients*.
 
 The result of an OAuth grant request is a token response. I configure the authorization server to return access tokens with a short 15 minute expiry. Before accepting tokens, the security library cryptographically validates the ID token. 
 
-![Token Response](../images/40/token-response.jpg?v=20261223)
+```json
+{
+    "access_token": "eyJraWQiOiJRZERKZEYwRlZIOWJhbU03U29CaE1TaFVtaVA4dGNmdWh0TkltWXdSek9nPSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiIwNmUzYzUyNS0zM2QxLTQ3ZWMtOTdiZS0wM2Q4YWZmYzM3MjYiLCJyb2xlIjoidXNlciIsImFtciI6WyJwd2QiXSwiaXNzIjoiaHR0cHM6Ly9jb2duaXRvLWlkcC5ldS13ZXN0LTIuYW1hem9uYXdzLmNvbS9ldS13ZXN0LTJfQ3VoTGVxaUU5IiwidmVyc2lvbiI6MiwiY2xpZW50X2lkIjoiaGplOTRhMmpqM2xna29ia2g1N2lrZW5oaCIsInNpZCI6InRrbjEzM3puNTM4cXhvNDZ6MjNoNzV4eDQ3M3QiLCJvcmlnaW5fanRpIjoiOWZlMmJmYmItYTFlMi00M2QzLTkzMjktYWQzYmI2NmJkMGU0IiwiYXVkIjoiaHR0cHM6Ly9hcGkuYXV0aHNhbXBsZXMuY29tIiwiYWNyIjoidXJuOmNvZ25pdG86bG9hOjEiLCJtYW5hZ2VyX2lkIjoiMTAzNDUiLCJ0b2tlbl91c2UiOiJhY2Nlc3MiLCJzY29wZSI6Im9wZW5pZCBwcm9maWxlIGh0dHBzOi8vYXBpLmF1dGhzYW1wbGVzLmNvbS9pbnZlc3RtZW50cyIsImF1dGhfdGltZSI6MTc5ODgyOTYxNiwiZXhwIjoxNzk4ODMwNTE2LCJpYXQiOjE3OTg4Mjk2MTYsImp0aSI6Ijk2OTE1ZTA2LTQxNTUtNDVlNC1hM2MyLWMzZDE3ZDg2MmQyMSIsInVzZXJuYW1lIjoiMDZlM2M1MjUtMzNkMS00N2VjLTk3YmUtMDNkOGFmZmMzNzI2In0.Zps8LLGYBT-HKOMP3szCd8mxDpSzZLzwheWHeseySU_6a4yR6x2ceZkAicTE5ytYCTRsktLhpPQi-NIbedtO6jja54c16MQzw5Ym3vpBwcMYpYahjdUcw2hj-DGjtc5RXWhQ7mcIojnITKuJBNDypr6yfXvqFRMFEo755w1M0hNUfgDl2Uq3Z78XbQcXuDacnjE2paeOP3-nXVjPLHIhENn-e6UI3zj-CIiV3w2F_XZwKClnoYPq3m6lZBD0iGYvcW-oNqtN8cwJLrEgrv2bJ6zVpy7qUzJbSV9FaAGhCaFM3rg7yDRkuepRQed3a2geqFl_QZx6eORJItRYuJacLA",
+    "expires_in": 900,
+    "id_token": "eyJraWQiOiJTTmRVNnBObEMyaFpGai9MdGJxUXJvUjlkU2tLK1A0eHAyT1lDMVA0aDRzPSIsImFsZyI6IlJTMjU2In0.eyJhdF9oYXNoIjoiYm1oX3hwM25mWTBJMkg0ZEZENlhNdyIsInN1YiI6IjA2ZTNjNTI1LTMzZDEtNDdlYy05N2JlLTAzZDhhZmZjMzcyNiIsImFtciI6WyJwd2QiXSwiaXNzIjoiaHR0cHM6Ly9jb2duaXRvLWlkcC5ldS13ZXN0LTIuYW1hem9uYXdzLmNvbS9ldS13ZXN0LTJfQ3VoTGVxaUU5IiwiY29nbml0bzp1c2VybmFtZSI6IjA2ZTNjNTI1LTMzZDEtNDdlYy05N2JlLTAzZDhhZmZjMzcyNiIsInNpZCI6InRrbjEzM3puNTM4cXhvNDZ6MjNoNzV4eDQ3M3QiLCJvcmlnaW5fanRpIjoiOWZlMmJmYmItYTFlMi00M2QzLTkzMjktYWQzYmI2NmJkMGU0IiwiYXVkIjoiaGplOTRhMmpqM2xna29ia2g1N2lrZW5oaCIsImFjciI6InVybjpjb2duaXRvOmxvYToxIiwidG9rZW5fdXNlIjoiaWQiLCJhdXRoX3RpbWUiOjE3OTg4Mjk2MTYsImV4cCI6MTc5ODg3MjgxNiwiaWF0IjoxNzk4ODI5NjE2LCJqdGkiOiI2YTIxOWE1ZS0xZTdjLTRmMDYtOWQ0NS1mY2JjM2MyZjQ1YTMifQ.UeiFBWy8aP6apaCRfqfC_k4nFKnpli0fBFuZHim2nctV-o0o-aEBlVugvzFTgOIq_ntkBXFjvmuybotWcVhUbWRcSnSqUGiEeyJ_MsHtEai6uocOcfDWA2aRh8uyNXo9-qrf558vQX0y-9TRjVF6pqw3tT5q3PVucAtJL36GmiwNpmvOprTxKuIT-NrUqfbycQlG1nVaC1_y-R-aSs6qoeVjaKeCBdQ1cCKiv8J5mwM8N2XmK46HKDH6IaHXT8PiczQlCyuffUjIIv1xXqFZonY1xSnNl1IiTZBu_MEoB2_LU9IZTPBwQZgjeAuPEKRTgFKR_n7KJ8aTgI4d2lDMtQ",
+    "refresh_token": "eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ.Z_jKqc-yzW7u4IyZQdVzIV1aqsYQ6Gaar921DcjmWQMePCnLEHc9vu_OC6veJr35tmSRL1X-urGksaT3y2MRTyJ7xMZiYHBmMIXRxn7JMRSc3hrkx6bFsNdW9v8WbalxCMHS2WSOoo2oIVDLsImMyb8AdlCPMNG1Tt7bz4I3b2NWnrtWWLaKYuutsE832ppfEfjXc2RdNT7MEM37z4RG-FrEQFMnWjxcaAXYVPJgCHz6o2edj6sqFzs45DRm1BbgZCBZG84nDQgANgKJq5GMtxoQvh11wm57dO7FEXwwmlX6Pb7a7XiAHpON8QYRgc1rGUCj7VRFjZhxInKrdzJhog.6PwWaCjurTsUyEsZ.FtNpBLqn2K_AeYSnAFf0yZmUwxHiW4UEpgr_YKgoWmYxdW_kZtlpWodHeIxzLL_7js1_wOZdCOY-nXdRNmbp0j1hnUbD4uZyKJaCb6DIF0p0End_3kPzHoZhv4PryeJ3SfZBNH4wD62-29ggPToNDGDStTMERtWwW0gMnu_aNDJHoVjnPA-Xb1VbB6aEvQTyzifR-CQlmhMzRcRxNqkXoLQuZt6mT7tE2IPRhNCoblkKdIbk5hAAZfIyAc2EuQFYsCt1FKtFjh7kPddyfrcY8yczQo9pSWDo-YApPzArBHezq6N3bxCMz88AuZJFzABti0Vw9mFHnx4Slnau06yMkftjJQjhVv1Dlh0KtR0a8VFwbAyJTrI3_4MczbiAL6W7769LbTwjjxTdgzSbMiy-Tf0ZDGCDkOJ6igr95dYTvo1Fv50ve4Aly6aN3pCQu88oZYrAfxVpj6C8eW5WPIFZNDD-wdqQoMw4jSVPtQG-b-VWPngg9dZDXEsOyQrrUPrwPGeMg14JFXRN7ogMv8gnC9Gd5HetQ6B41gSeganUO5B5iZese5netd8s59FsJvuojRslhjekMP22khRY71labhNUGshzN546jIu9jf-VoWbNQEzcV0iH4KE7eVyaWBK0k18EeLzOstNlwbCVRrkAE9wu78YvAdoef_junAOQzXj861y3z1q871CkmC0O3w4_BtXYqi0vjLMh_610vN3dsX6bBj7q3Cpr7Dbfy0TQqVrzpDl2khdawvgl6vNGUar7bXyKYxj2VgesFfmaNWjWGZdbcOqOnYPadmrCN_Oxp5zYopuCUV-apIlrjXstcF2Z6Hi6arn-MYsldQ7dTq1xYgfaYu5iMnG-Nr6TaunFN99zi8qGtHX3Wkw4GTx214urKPt4898JL0jDRee7jv7CxM1pNp5usigVux_yzKBCeNi5qGR041QT9QZQtaGNpZSxOuYkILNPVAmbxI6Hfq8-uEqlzL-PXD5VLGLMKvEAUmacNZfvnnrg4RW2VCbj8gx25PFL75ROVNVMbl588laTn4dJX7TkOc60Gy0Z0WvitVrg0dIr3tmDWZuFSdCnsnciYf7B9QUt2TVraiijntmm8AIhf15wCvOFItoi_xFuPFaKhlafQdThHj5Stkw_Y9qLHIcrf1vEXlQ85zstaEqe9rLIlao8XLuVzgUfPL28q-p6nYl1kOQ4iDHNC1OKfO7_YbM-k2qcSiJlMdS4MHYMs-WCpJWiBdbYEr6ylztRqvr2xyxBSQtZH9-MtjarxaJJD_6fQ7REtRBnRG9_RW55IfwlNBUhWhlNrD5PriGVntYVZ7jkUc_ZErjtP8ukVA_l4kMDslZwlPzyxk5vTHCFViZ8JK6CY8M0i2W6iU_lihxxE-W0XFyEmc1dPRVXQy8W1dgtSOzI2cWv8_6tNO7JRlGX6UOFihP6XX-17YNHQ6qeImfBem6AJ4UiXLLvCXtPUZB1tTRMmFdap-UQA4Uy_uc91w1ylfkpIjNk.-ZaLXZ_3rpkFAIZ4FjX2eA",
+    "token_type": "Bearer"
+}
+```
 
 An OAuth code flow for SPAs should avoid returning refresh tokens to the browser, since it is a long-lived credential and the browser has nowhere secure to store refresh tokens. However, this blog's default authorization server does not support disabling refresh tokens.
 
@@ -115,9 +165,14 @@ Authorization requests sometimes result in authorization response errors. You ca
 
 If you run a new code flow with the invalid configuration, you receive an error authorization response that contains  *error* and *error_description* fields:
 
-![Authorization Response Error](../images/40/authorization-response-error.jpg?v=20261223)
+```markdown
+GET https://www.authsamples-dev.com/callback
+  ?error=invalid_scope
+  &error_description=invalid_scope
+  &state=b5e78ec52fa84da3bfbe1be638f79575
+```
 
-The security library reads error details and makes them available to the SPA. Since the SPA cannot recover, it presents an error display to the user, to help with problem resolution. In development mode, the SPA renders a stack trace to indicate the error's source location.
+The SPA's security library reads error details and makes them available to the application code. Since the SPA cannot recover, it presents an error display to the user, to help with problem resolution. In development mode, the SPA renders a stack trace to indicate the error's source location.
 
 ![Authorization Error Display](../images/40/authorization-error-display.jpg?v=20261223)
 
@@ -199,19 +254,40 @@ Because the SPA included the *openid* scope, OpenID Connect is used and the SPA 
 
 Next, the *oidc-client-ts* library sends the access token to the authorization server's userinfo endpoint, to get additional details for the user. I always code apps to receive personal data from this endpoint, rather than from the ID token. The frontend uses this API response to display the user's name details, to help prevent unintentional disclosure of Personally Identifiable Information (PII).
 
-![User info](../images/40/userinfo.jpg?v=20261223)
+```json
+{
+    "custom:manager_id": "10345",
+    "sub": "06e3c525-33d1-47ec-97be-03d8affc3726",
+    "email_verified": "true",
+    "given_name": "Guest",
+    "family_name": "User",
+    "custom:role": "user",
+    "email": "guestuser@example.com",
+    "username": "06e3c525-33d1-47ec-97be-03d8affc3726"
+}
+```
 
 In the code sample, only the API should use custom claims for *manager_id* and *role*, and I do not want to expose them to the SPA. However, this blog's default authorization server always returns those values in userinfo responses. Some authorization servers provide greater control over attributes in userinfo responses.
 
 ### Step 12. SPA Calls API with Access Token
 
-Next the SPA calls the API and, because this is a cross domain call, the browser first triggers a pre-flight HTTP OPTIONS request. The response to the pre-flight request grants API access to the web origin and allows it to send the *HTTP Authorization Header*:
+Next the SPA calls the API and, because this is a cross domain call, the browser first triggers a pre-flight HTTP OPTIONS request. The pre-flight response headers grant the SPA's web origin access to send the *HTTP Authorization Header*:
 
-![API options response](../images/40/api-options-response.jpg?v=20261223)
+```markdown
+access-control-allow-headers: content-type,authorization
+access-control-allow-methods: HEAD,GET,POST,PUT,PATCH,DELETE
+access-control-allow-origin: https://www.authsamples-dev.com
+access-control-expose-headers: www-authenticate
+access-control-max-age: 86400
+```
 
 The API request then supplies the access token as a bearer credential in the HTTP authorization header. Any party that can intercept a valid access token can call the API in the same way. Therefore, access tokens should be short-lived, to reduce the time of potential exploits.
 
-![API request](../images/40/api-request.jpg?v=20261223)
+```markdown
+GET https://api.authsamples-dev.com:444/investments/companies
+
+Authorization: Bearer eyJraWQiOiJRZERKZEYwRlZIOWJhbU03U29CaE1TaFVtaVA4dGNmdWh0TkltWXdSek9nPSIsImFsZyI6IlJTMjU2In0.eyJzdWIiOiIwNmUzYzUyNS0zM2QxLTQ3ZWMtOTdiZS0wM2Q4YWZmYzM3MjYiLCJyb2xlIjoidXNlciIsImFtciI6WyJwd2QiXSwiaXNzIjoiaHR0cHM6Ly9jb2duaXRvLWlkcC5ldS13ZXN0LTIuYW1hem9uYXdzLmNvbS9ldS13ZXN0LTJfQ3VoTGVxaUU5IiwidmVyc2lvbiI6MiwiY2xpZW50X2lkIjoiaGplOTRhMmpqM2xna29ia2g1N2lrZW5oaCIsInNpZCI6InRrbjEzM3puNTM4cXhvNDZ6MjNoNzV4eDQ3M3QiLCJvcmlnaW5fanRpIjoiOWZlMmJmYmItYTFlMi00M2QzLTkzMjktYWQzYmI2NmJkMGU0IiwiYXVkIjoiaHR0cHM6Ly9hcGkuYXV0aHNhbXBsZXMuY29tIiwiYWNyIjoidXJuOmNvZ25pdG86bG9hOjEiLCJtYW5hZ2VyX2lkIjoiMTAzNDUiLCJ0b2tlbl91c2UiOiJhY2Nlc3MiLCJzY29wZSI6Im9wZW5pZCBwcm9maWxlIGh0dHBzOi8vYXBpLmF1dGhzYW1wbGVzLmNvbS9pbnZlc3RtZW50cyIsImF1dGhfdGltZSI6MTc5ODgyOTYxNiwiZXhwIjoxNzk4ODMwNTE2LCJpYXQiOjE3OTg4Mjk2MTYsImp0aSI6Ijk2OTE1ZTA2LTQxNTUtNDVlNC1hM2MyLWMzZDE3ZDg2MmQyMSIsInVzZXJuYW1lIjoiMDZlM2M1MjUtMzNkMS00N2VjLTk3YmUtMDNkOGFmZmMzNzI2In0.Zps8LLGYBT-HKOMP3szCd8mxDpSzZLzwheWHeseySU_6a4yR6x2ceZkAicTE5ytYCTRsktLhpPQi-NIbedtO6jja54c16MQzw5Ym3vpBwcMYpYahjdUcw2hj-DGjtc5RXWhQ7mcIojnITKuJBNDypr6yfXvqFRMFEo755w1M0hNUfgDl2Uq3Z78XbQcXuDacnjE2paeOP3-nXVjPLHIhENn-e6UI3zj-CIiV3w2F_XZwKClnoYPq3m6lZBD0iGYvcW-oNqtN8cwJLrEgrv2bJ6zVpy7qUzJbSV9FaAGhCaFM3rg7yDRkuepRQed3a2geqFl_QZx6eORJItRYuJacLA
+```
 
 ### Step 13. API Validates Access Token
 
@@ -226,11 +302,32 @@ The API must validate the access token, which typically involves checking the fo
 
 To verify the access token's digital signature, the API must download token signing public keys from the authorization server. This occurs when the JOSE security library calls the authorization server's JSON Web Key Set (JWKS) endpoint:
 
-![JSON Web Key Set](../images/40/jwks.jpg?v=20261223)
+```json
+{
+    "keys": [
+        {
+            "alg": "RS256",
+            "e": "AQAB",
+            "kid": "SNdU6pNlC2hZFj/LtbqQroR9dSkK+P4xp2OYC1P4h4s=",
+            "kty": "RSA",
+            "n": "2XS8bYFTWYr_yy6V3KUI8dq5GqBy4hbZGLL9_eDEiYRdktBEJKOu1R3gsSQxJ7hznp4DZSei9BPwLRCBK51xfAE55fVhUEhRLBRBwRGpraObCIz3gNWaEUkhcupBP1hWniDpGcIkcGBxiVL3Yti5Ns0PY4k3Z_JP1VFsXQO_-mle2o2q2ZzKXNbioyymbVBRIgiPJYQwJpmYUmEEYWcjz0-Y4OyBW_QrPTYGSESvJRqo3j7cF0Q-ADLmHdHKApFVG3EBQq8VZ_v5bmxHxCKZHa4OxI-oHJ80zsIjgaLxx1N8IgFpsqNJj1Nw5LCSgrsDOnGumFJ2NFA6y0zYElkCWw",
+            "use": "sig"
+        },
+        {
+            "alg": "RS256",
+            "e": "AQAB",
+            "kid": "QdDJdF0FVH9bamM7SoBhMShUmiP8tcfuhtNImYwRzOg=",
+            "kty": "RSA",
+            "n": "r9iOi5jCK2eWIA0PYv6P_BenV5P5oaGCWXFjt0u33FZKrJiFYSzFILZTtIozhfKyp9yVa29aNatub4gsjwz8zjW5Qo2maWjzOMqDSGYFpfTOgbT105B-VfXGQJkkoDuhj5fd7SMTtv4kF4fuOj7CO17vVm7Yei87CdrXPpOqp1olblT82hYrotMxbhklmT9r7ZzwfPCvxWqPK53DTLGfiJGZ1BbSFizFKw1BZWJlkZVPCX6YUBbjPtHkH3UFoWTdmXYj-Ja2etZY4fGeGXXO2nbVWNfzlOpAGI7sWQWDeHWbxgXI52yAEi3ZIaBWA8zQlTSJvHvy_uh2MSVJdRcj3Q",
+            "use": "sig"
+        }
+    ]
+}
+```
 
 The response contains public keys in the *JSON Web Key* format, and the security library selects the one that matches the key identifier (*kid*) in the access token's JWT header. The library then uses the public key to cryptographically verify the JWT's signature. The API security library (or a utility that assists it) then caches JSON Web Keys in-memory to avoid unnecessary lookups on subsequent API requests whose access tokens use the same key identifier.
 
-### Step 14. API Returns Error Status Codes
+### Step 14. SPA and API use Resilient Error Handling
 
 If the API's token validation fails, the API must return one of these error results:
 
@@ -257,7 +354,19 @@ I recommend testing these scenarios to ensure that the API returns useful error 
 }
 ```
 
-The API then returns a 500 error to the UI, since the technical problem is not the fault of the client. The SPA clearly indicates this in its error display, so that troubleshooting could focus on the API:
+The API then returns a 500 error JSON response to the SPA, to indicate that the technical problem is not the fault of the client. The error response includes details for display, including an ID that technical support staff can use to look up the cause of the error:
+
+```json
+{
+    "code": "jwks_download_error",
+    "message": "Problem downloading token signing keys",
+    "id": 66330,
+    "area": "BasicApi",
+    "utcTime": "2026-30-26T13:18:21.112Z"
+}
+```
+
+The SPA clearly indicates this in its error display, so that troubleshooting could focus on the API:
 
 ![JWKS download error display](../images/40/jwks-download-error-display.jpg?v=20261223)
 
@@ -304,17 +413,22 @@ Once access token validation is complete, the API can trust claims from the JWT 
 - Filtering response fields to those the user is entitled to access.
 - Denying access if an unauthorized individual resource is requested.
 
-### Step 16. API Returns 401 when the Token Expires
+### Step 16. SPA and API use Resilient Expiry Handling
 
 The SPA continues to use the access token until it expires 15 minutes after login, or the user closes their browser. You can simulate access token expiry by clicking *Expire Token* followed by *Reload Data*:
 
 ![Access token expiry test](../images/40/access-token-expiry-test.jpg?v=20261223)
 
-Of course, I cannot really change time to expire a token, so this test operation simply adds characters to the token to cause the API's token signature validation to fail and return a 401 status code to the client:
+Of course, I cannot really change time to expire a token, so this test operation simply adds characters to the token to cause the API's token signature validation to fail and return a 401 status code to the client. This blog's APIs returns an error code and description in both the *www-authenticate* response header and also in the JSON response body:
 
-![Access token expiry response](../images/40/access-token-expiry-response.jpg?v=20240727)
+```markdown
+www-authenticate: Bearer error="invalid_token", error_description="Missing, invalid or expired access token"
 
-### Step 17. SPA Handles Access Token Expiry
+{
+    "code": "invalid_token",
+    "message": "Missing, invalid or expired access token"
+}
+```
 
 The SPA code expects 401 responses and should recover with no impact on usability. In the first code sample there is no token refresh so the user is redirected to sign in again, which is not a good user experience. Due to the SSO session cookie issued earlier, a single sign-on event occurs and new tokens are issued to the SPA automatically. The SPA can then continue to call the API with its new access token.
 
