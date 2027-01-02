@@ -25,7 +25,6 @@ public constructor(configuration: OAuthConfiguration) {
         authority: configuration.authority,
         client_id: configuration.clientId,
         redirect_uri: configuration.redirectUri,
-        resource: config.resource,
         scope: configuration.scope,
         response_type: 'code',
         userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
@@ -206,7 +205,6 @@ public constructor(configuration: OAuthConfiguration) {
         authority: configuration.authority,
         client_id: configuration.clientId,
         redirect_uri: configuration.redirectUri,
-        resource: config.resource,
         scope: configuration.scope,
         response_type: 'code',
         userStore: new WebStorageStateStore({ store: localStorage }),
@@ -306,7 +304,7 @@ public async handleOAuthCallback(): Promise<void> {
 
 ### SPA Multi Tab Logout
 
-The sample also supports multi-tab logout, described in the earlier <a href='logout.mdx'>Logout</a> post. Rather than attempting to use single-logout solutions that send the SSO cookie from iframes, the SPA simply watches an *isLoggedOut* boolean in local storage, using the [Browser Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API). If a user runs multiple tabs and signs out on one of them, the following code runs in all other tabs, each of which simply removes its tokens and redirects the user to the logged out view.
+The sample also supports multi-tab logout, described in the earlier <a href='logout.mdx'>Logout</a> post. Rather than attempting to use single-logout solutions that send the SSO cookie from iframes, the SPA simply watches a boolean local storage field, using the [Browser Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API). If a user runs multiple tabs and signs out on one of them, the following code runs in all other tabs, each of which simply removes its tokens and redirects the user to the logged out view.
 
 ```typescript
 private onStorageChange(event: StorageEvent): void {

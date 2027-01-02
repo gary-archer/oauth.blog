@@ -97,19 +97,13 @@ The API's configuration, in the *api.config.json* file, is the same as the origi
 
 ### Step 6. Run the SPA and API
 
-Next, run the start script, which requires only normal user privileges. The script first runs a Docker API gateway. The SPA then runs at *https://www.authsamples-dev.com* and the API gateway exposes the API at *https://api.authsamples-dev.com:444/investments*.
+Next, run the start script, which requires only normal user privileges:
 
 ```bash
 ./start.sh
 ```
 
-The SPA terminal window builds JavaScript bundles and serves them using a development web server on port 443:
-
-![spa build](../images/170/spa-build.jpg?v=20261205)
-
-The API terminal window runs the API on a low privilege port of 8000:
-
-![api build](../images/170/api-build.jpg?v=20251230)
+The start script first runs a Docker API gateway and then spins up two terminal windows to run the SPA and API. The SPA runs at *https://www.authsamples-dev.com*, the API runs at *http://localhost:8000*, and the API gateway exposes the API at *https://api.authsamples-dev.com:444/investments*.
 
 ### Step 7. Test Logins with Multiple User Accounts
 
@@ -190,11 +184,7 @@ The secondary user data is then rendered in a basic tooltip:
 
 ### Step 10. Test Token Renewal
 
-The SPA attempts to refresh in-memory access tokens silently when they expire. You can simulate this if you click *Expire Token* then *Reload Data*:
-
-![token expiry testing](../images/170/token-expiry-testing.jpg?v=20240813)
-
-Since the SPA stores tokens in-memory, the same renewal occurs if you refresh the browser page or the user performs multi-tab browsing using one of the *View Transactions* links to open a new browser window. The following actions should then take place:
+The SPA attempts to refresh in-memory access tokens silently when they expire. You can simulate this if you click *Expire Token* then *Reload Data*. Since the SPA stores tokens in-memory, the same renewal occurs if you refresh the browser page or the user performs multi-tab browsing using one of the *View Transactions* links to open a new browser window. The following actions should then take place:
 
 - The SPA receives a 401 response from the API.
 - The SPA triggers a silent iframe token renewal redirect using the SSO cookie.
@@ -205,17 +195,24 @@ Since the SPA stores tokens in-memory, the same renewal occurs if you refresh th
 
 The updated code sample implements the traditional SPA token renewal flow, where the SPA attempts to send the SSO cookie to get a new access token, using the *prompt=none* query parameter:
 
-![iframe renewal request](../images/170/iframe-renewal-request.jpg?v=20260706)
+```markdown
+GET https://login.authsamples.com/oauth2/authorize
+  ?client_id=hje94a2jj3lgkobkh57ikenhh
+  &redirect_uri=https%3A%2F%2Fwww.authsamples-dev.com%2Fcallback
+  &response_type=code
+  &scope=openid+profile+https%3A%2F%2Fapi.authsamples.com%2Finvestments
+  &state=b5e78ec52fa84da3bfbe1be638f79575
+  &code_challenge=F7vHbxrC2sTHHNk61lZVeeWMTg5hRiFeRWWpeUok2mU
+  &code_challenge_method=S256
+  &resource=https%3A%2F%2Fapi.authsamples.com
+  &prompt=none
+```
 
 Although the SPA's code implements the renewal flow correctly, every iframe token renewal fails, since AWS Cognito cookies do not support this flow. The user experiences an OpenID Connect redirect whenever the access token expires or the user refreshes the page. With third-party cookie deprecation, that is the expected future behaviour, and I say more about it in the <a href='user-sessions-and-token-renewal.mdx'>Iframe Access Token Renewal</a> post.
 
 ### Step 12. Test Multi-Tab Logout
 
-The SPA also implements logout functionality. The SPA removes its own tokens, then redirects to the authorization server, sending the SSO cookie. The authorization server expires the SSO cookie to end the user's session, then redirects the browser back to its *Post Logout Redirect URI*, which renders the following view:
-
-![logged out screen](../images/170/logged-out-screen.jpg?v=20240813)
-
-A boolean flag is also stored in session storage after logout. Other tabs use the browser's storage events to listen for this value being set, then remove tokens from memory and move to the logged out page:
+The SPA also implements logout functionality. The SPA removes its own tokens, then redirects to the authorization server, sending the SSO cookie. The authorization server expires the SSO cookie to end the user's session, then redirects the browser back to its *Post Logout Redirect URI*. The SPA stores a boolean flag in local storage after logout. Other tabs use the browser's storage events to subscribe to changes to this value. Upon logout, all tabs remove tokens from memory and move to the logged out page:
 
 ![multi tab logout](../images/170/multi-tab-logout.jpg?v=20240813)
 
