@@ -36,7 +36,7 @@ The key technique to implement a Backend for Frontend that best serves SPAs is t
 
 | Component | Description |
 | --------- | ----------- |
-| OAuth Agent | A REST API that acts as a backend for frontend to simplify OAuth work for the SPA and manage a backend client credential. The BFF also issues cookies to the SPA that contain encrypted tokens. |
+| OAuth Agent | A REST API that acts as a Backend for Frontend to simplify OAuth work for the SPA and manage a backend client credential. The BFF also issues cookies to the SPA that contain encrypted tokens. |
 | OAuth Proxy | A plugin that runs in a high-performance API gateway. During API requests the plugin decrypts cookies and forwards JWT access tokens to APIs. |
 
 A token handler externalizes cookies and CORS logic from both web and API components, so that APIs secure requests in the same way for any type of client. You need to do some additive deployment work to run the OAuth Agent and OAuth Proxy, and deal with their configuration settings. The reward once you get deployment working is to maintain a modern web architecture and a productive setup for all future web development.

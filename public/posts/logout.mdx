@@ -44,9 +44,9 @@ It used to be possible for SPAs to use [OpenID Connect Session Management](https
 
 ![multi tab logout](../images/160/multi-tab-logout.jpg?v=20240822)
 
-### Benign Logout Errors
+### Logout Errors
 
-Some authorization servers may return logout error responses if you attempt to logout when there is no SSO cookie. This blog's code samples ignore logout errors, to avoid user confusion, and simply navigate to the post logout location.
+Some authorization servers may return logout response errors if you attempt to logout when the SSO cookie is expired. These are not real errors, so this blog's code samples ignore logout response errors, to avoid user confusion, and simply navigate to the post logout location.
 
 ### Logout User Experience
 

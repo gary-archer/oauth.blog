@@ -311,7 +311,7 @@ The SPA retains full control over login usability. Rather than using a few lines
 
 ### API Requests with Cookies
 
-After login the SPA uses *HttpOnly SameSite=strict Secure* cookies to call APIs. The SPA must use the *credentials: include* fetch option to instruct the browser to send cookies to its backend for frontend. The token handler requires the SPA to send a custom header to enforce CORS preflight requests, which prevents other web origins from sending the SPA's cookies. The SPA also sends a correlation ID for logging and tracing purposes.
+After login the SPA uses *HttpOnly SameSite=strict Secure* cookies to call APIs. The SPA must use the *credentials: include* fetch option to instruct the browser to send cookies to its Backend for Frontend. The token handler requires the SPA to send a custom header to enforce CORS preflight requests, which prevents other web origins from sending the SPA's cookies. The SPA also sends a correlation ID for logging and tracing purposes.
 
 ```typescript
 private async callApiWithCredential(

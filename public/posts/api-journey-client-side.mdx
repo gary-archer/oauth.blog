@@ -289,7 +289,7 @@ private handleAllRequestsComplete(): void {
 
 ### Running a Code Flow
 
-To get a correct access token for the user, the client must run an OpenID Connect authorization code flow, to initiate user authentication. To do the work, I aim to plug in a respected standards-based third-party library, or backend for frontend in the case of the SPA.
+To get a correct access token for the user, the client must run an OpenID Connect authorization code flow, to initiate user authentication. To do the work, I aim to plug in a respected standards-based third-party library, or a Backend for Frontend in the case of the SPA.
 
 I wrap the use of libraries in an *OAuthClient* interface that is useful to the rest of the application's code. In the event of library limitations or problems you could swap out the implementation without impacting the rest of the app. If required, it is fairly easy to write your own logic that implements a code flow and other lifecycle operations.
 
@@ -435,7 +435,7 @@ To provide the behaviours that I articulate, this blog's clients use a folder st
 
 ### Developers Run a Productive Setup
 
-This blog's client development setup enables you to run client code while pointing to remote API URLs. This includes deploying a remote backend for frontend to enable productive SPA development. You run end-to-end setups with HTTPS URLs and domain names. This best enables deployment related thinking during development.
+This blog's client development setup enables you to run client code while pointing to remote API URLs. This includes deploying a remote Backend for Frontend to enable productive SPA development. You run end-to-end setups with HTTPS URLs and domain names. This best enables deployment related thinking during development.
 
 ![spa and api](../images/270/spa-and-api.jpg?v=20261223)
 

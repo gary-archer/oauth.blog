@@ -8,13 +8,29 @@ The traditional SPA token renewal solution relied on returning only a short live
 
 ### Iframe Token Renewal Requests
 
-In this flow, a security library dynamically creates a hidden iframe and sets its *src* to an authorization request URL. This request uses an extra query parameter of *prompt=none* to prevent any user prompts, since the frame is invisible. The request should also send the SSO cookie.
+In this flow, a security library dynamically creates a hidden iframe and sets its *src* to an authorization request URL. The authorization request uses an extra query parameter of *prompt=none* to prevent any user prompts, since the frame is invisible. The request should also send the SSO cookie.
 
-![prompt none code flow](../images/150/prompt-none-code-flow.jpg?v=20260706)
+```markdown
+GET https://login.authsamples.com/oauth2/authorize
+  ?client_id=hje94a2jj3lgkobkh57ikenhh
+  &redirect_uri=https%3A%2F%2Fwww.authsamples-dev.com%2Fcallback
+  &response_type=code
+  &scope=openid+profile+https%3A%2F%2Fapi.authsamples.com%2Finvestments
+  &state=b5e78ec52fa84da3bfbe1be638f79575
+  &code_challenge=F7vHbxrC2sTHHNk61lZVeeWMTg5hRiFeRWWpeUok2mU
+  &code_challenge_method=S256
+  &resource=https%3A%2F%2Fapi.authsamples.com
+  &prompt=none
+```
 
-If the authorization server receives a valid SSO cookie it can return a new authorization code in the browser response. The SPA then sends the code to the token endpoint in an authorization code grant request and gets a new set of tokens. Eventually the session cookie expires and iframe renewal returns a *login_required* response. The SPA interprets this response as *end of session* and logs the user out:
+If the authorization server receives a valid SSO cookie it can return a new authorization code in the browser response. The SPA then sends the code to the token endpoint in an authorization code grant request and gets a new set of tokens. Eventually the session cookie expires and iframe renewal returns a *login_required* response, as shown below. The SPA interprets this response as *end of session* and guides the user to re-authenticate.
 
-![login required](../images/150/login-required.jpg?v=20260706)
+```markdown
+GET https://www.authsamples-dev.com/callback
+  ?error=login_required
+  &error_description=Login+required
+  &state=b5e78ec52fa84da3bfbe1be638f79575
+```
 
 When you use iframe-based token renewal, the request can take a second or two to complete, which can impact overall API response times. If you instead use refresh tokens to renew access tokens, the time taken is much quicker, such as 100 milliseconds.
 
@@ -42,15 +58,21 @@ This is a test mechanism that adds characters to the access token to get the API
 
 ### Dropped Cookie Problems
 
-Recent third-party cookie restrictions mean there are now limits on how the browser will send authorization server SSO cookies. For cross domain iframe requests, cookies are dropped by default in the Safari browser, or in incognito windows from other browsers. All browsers are expected to adopt the Safari behaviour in the short or medium term:
-
-![browser restrictions](../images/150/browser-restrictions.jpg)
+Recent third-party cookie restrictions mean there are now limits on how the browser will send authorization server SSO cookies. For cross domain iframe requests, cookies are dropped by default in some browsers, or in incognito windows from others. All browsers are expected to adopt this behaviour in the short or medium term.
 
 These cookie restrictions help to prevent unwelcome website tracking of users by advertisers and other parties. Yet they have a side effect that traditional OpenID Connect silent token renewal is no longer reliable.
 
 In addition, some authorization servers may not support the silent renewal flow correctly. The authorization server SSO cookie should use the *SameSite=none* property, yet this blog's default authorization server produces cookies that use the *SameSite=lax* property. This results in all current browsers refusing to send its cookies from an iframe:
 
-![sso cookie](../images/150/sso-cookie.jpg?v=20251230)
+```markdown
+set-cookie
+  cognito="H4sIAAAAAAAA/wFzAIz/l3JqKeEiRN1u6HMSmkxvRkBR6dk8l64iBtysy6ECHbWsQ4FHeABKVFmLpMb4YJKS88yXF/yYmH9umJBbUjalJrgEvxjO3vNkM6iPiit5ClrEahMktMK/ZuSZOv076AWFnTd4v2wg40bKn7YCnk7/I5fAqOcRGOBzAAAA.H4sIAAAAAAAA/3v5gsfi0j0ZxtTu7emyvN/mvDOa5mXFa1sYHnP6RPv3BxUAza80aiAAAAA=.3";
+  Max-Age=3600;
+  Domain=login.authsamples.com;
+  Path=/;
+  HttpOnly;
+  Secure; SameSite=Lax
+```
 
 ### Low Security Options
 
@@ -61,17 +83,24 @@ You can solve some usability and reliability problems by lowering security, yet 
 | Access Tokens in Local Storage | If you store access tokens in local storage, you no longer need to perform a token refresh when the user reloads the page or opens a new browser tab. |
 | Refresh Tokens in Local Storage | If you store refresh tokens in local storage, you can avoid the use of SSO cookies and get a new access token with a fetch request from JavaScript. |
 
-Note that an SPA can use PKCE to protect its authorization code grant requests. Yet the refresh token grant for an SPA has no protection, since the SPA has nowhere secure to store a client credential. An example token refresh request is shown below, and highlights that any party with ownership of the refresh token can get new access tokens and call APIs for a long time:
+An OAuth secured SPA uses PKCE to protect its authorization code grant requests. Yet the refresh token grant for an SPA has no protection, since the SPA has nowhere secure to store a client credential. An example token refresh request is shown below, and highlights that any party with ownership of the refresh token can get new access tokens and call APIs for a long time:
 
-![refresh token renewal](../images/150/refresh-token-renewal.jpg?v=20240822)
+```markdown
+POST https://login.authsamples.com/oauth2/token
+
+client_id=hje94a2jj3lgkobkh57ikenhh
+&grant_type=refresh_token
+&scope=openid profile https://authsamples.com/investments
+&refresh_token=eyJjdHkiOiJKV1QiLCJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiUlNBLU9BRVAifQ.Z_jKqc-yzW7u4IyZQdVzIV1aqsYQ6Gaar921DcjmWQMePCnLEHc9vu_OC6veJr35tmSRL1X-urGksaT3y2MRTyJ7xMZiYHBmMIXRxn7JMRSc3hrkx6bFsNdW9v8WbalxCMHS2WSOoo2oIVDLsImMyb8AdlCPMNG1Tt7bz4I3b2NWnrtWWLaKYuutsE832ppfEfjXc2RdNT7MEM37z4RG-FrEQFMnWjxcaAXYVPJgCHz6o2edj6sqFzs45DRm1BbgZCBZG84nDQgANgKJq5GMtxoQvh11wm57dO7FEXwwmlX6Pb7a7XiAHpON8QYRgc1rGUCj7VRFjZhxInKrdzJhog.6PwWaCjurTsUyEsZ.FtNpBLqn2K_AeYSnAFf0yZmUwxHiW4UEpgr_YKgoWmYxdW_kZtlpWodHeIxzLL_7js1_wOZdCOY-nXdRNmbp0j1hnUbD4uZyKJaCb6DIF0p0End_3kPzHoZhv4PryeJ3SfZBNH4wD62-29ggPToNDGDStTMERtWwW0gMnu_aNDJHoVjnPA-Xb1VbB6aEvQTyzifR-CQlmhMzRcRxNqkXoLQuZt6mT7tE2IPRhNCoblkKdIbk5hAAZfIyAc2EuQFYsCt1FKtFjh7kPddyfrcY8yczQo9pSWDo-YApPzArBHezq6N3bxCMz88AuZJFzABti0Vw9mFHnx4Slnau06yMkftjJQjhVv1Dlh0KtR0a8VFwbAyJTrI3_4MczbiAL6W7769LbTwjjxTdgzSbMiy-Tf0ZDGCDkOJ6igr95dYTvo1Fv50ve4Aly6aN3pCQu88oZYrAfxVpj6C8eW5WPIFZNDD-wdqQoMw4jSVPtQG-b-VWPngg9dZDXEsOyQrrUPrwPGeMg14JFXRN7ogMv8gnC9Gd5HetQ6B41gSeganUO5B5iZese5netd8s59FsJvuojRslhjekMP22khRY71labhNUGshzN546jIu9jf-VoWbNQEzcV0iH4KE7eVyaWBK0k18EeLzOstNlwbCVRrkAE9wu78YvAdoef_junAOQzXj861y3z1q871CkmC0O3w4_BtXYqi0vjLMh_610vN3dsX6bBj7q3Cpr7Dbfy0TQqVrzpDl2khdawvgl6vNGUar7bXyKYxj2VgesFfmaNWjWGZdbcOqOnYPadmrCN_Oxp5zYopuCUV-apIlrjXstcF2Z6Hi6arn-MYsldQ7dTq1xYgfaYu5iMnG-Nr6TaunFN99zi8qGtHX3Wkw4GTx214urKPt4898JL0jDRee7jv7CxM1pNp5usigVux_yzKBCeNi5qGR041QT9QZQtaGNpZSxOuYkILNPVAmbxI6Hfq8-uEqlzL-PXD5VLGLMKvEAUmacNZfvnnrg4RW2VCbj8gx25PFL75ROVNVMbl588laTn4dJX7TkOc60Gy0Z0WvitVrg0dIr3tmDWZuFSdCnsnciYf7B9QUt2TVraiijntmm8AIhf15wCvOFItoi_xFuPFaKhlafQdThHj5Stkw_Y9qLHIcrf1vEXlQ85zstaEqe9rLIlao8XLuVzgUfPL28q-p6nYl1kOQ4iDHNC1OKfO7_YbM-k2qcSiJlMdS4MHYMs-WCpJWiBdbYEr6ylztRqvr2xyxBSQtZH9-MtjarxaJJD_6fQ7REtRBnRG9_RW55IfwlNBUhWhlNrD5PriGVntYVZ7jkUc_ZErjtP8ukVA_l4kMDslZwlPzyxk5vTHCFViZ8JK6CY8M0i2W6iU_lihxxE-W0XFyEmc1dPRVXQy8W1dgtSOzI2cWv8_6tNO7JRlGX6UOFihP6XX-17YNHQ6qeImfBem6AJ4UiXLLvCXtPUZB1tTRMmFdap-UQA4Uy_uc91w1ylfkpIjNk.-ZaLXZ_3rpkFAIZ4FjX2eA
+```
 
 ### Updated SPA
 
-The <a href='updated-spa-coding-key-points.mdx'>Updated SPA - Code Details</a> explains some code complexities if you attempt to implement iframe-based access token renewal with in-memory storage. Even with careful code there are security, reliability and usability issues due to dropped cookies.
+The <a href='updated-spa-coding-key-points.mdx'>Updated SPA Code Details</a> explain some code complexities if you attempt to implement iframe-based access token renewal with in-memory storage. Even with careful code there are security, reliability and usability issues due to dropped cookies.
 
 ### Backend for Frontend
 
-The preferred way to manage sessions is with a Backend for Frontend approach. This provides the best protection against the JavaScript threats described in the [OAuth 2.0 for Browser-Based Applications](https://www.rfc-editor.org/rfc/rfc10017.html#name-the-threat-of-malicious-jav) document. The SPA can then perform token renewal in the most secure way, with good reliability, and there is no need to refresh tokens when loading browser windows. This blog's <a href='final-spa-overview.mdx'>Final SPA</a> uses an API-driven BFF to achieve the best all-round solution.
+The preferred way to manage sessions is with a Backend for Frontend approach, which provides the best protection against the JavaScript threats that the [OAuth 2.0 for Browser-Based Applications](https://www.rfc-editor.org/rfc/rfc10017.html#name-the-threat-of-malicious-jav) document explains. The SPA then performs token renewal with best reliability, and there is no need to refresh tokens when loading browser windows. This blog's <a href='final-spa-overview.mdx'>Final SPA</a> uses a Backend for Frontend.
 
 ### Where Are We?
  

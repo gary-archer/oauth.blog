@@ -14,15 +14,11 @@ git clone https://github.com/gary-archer/oauth.websample.final
 
 ### Step 2: Build and Run the SPA
 
-Open a terminal and run the following command from the root folder, to build and run the SPA's code for development, which does not require administrator privileges:
+Open a terminal and run the start command from the root folder, to build and run the SPA's code for development. The script builds JavaScript bundles and serves them using a development web server on port 443, which does not require administrator privileges:
 
 ```bash
 ./start.sh
 ```
-
-The SPA terminal window builds JavaScript bundles and serves them using a development web server on port 443:
-
-![spa build](../images/230/spa-build.jpg?v=20260527)
 
 ### Step 3: Sign In to the SPA
 
@@ -37,13 +33,13 @@ After login, the SPA sends an HttpOnly encrypted cookie containing an AWS Cognit
 
 ### Step 4: View Secure Cookies
 
-When the SPA makes API requests it sends a short-lived access token encrypted into an *HttpOnly SameSite=strict Secure* cookie. Since Cognito uses RS256 JWTs, the cookie size is around 1.5KB, which is comfortably below browser 4KB cookie size limits. You can use browser tools to view secure cookies, which are for the backend for frontend subdomain and not the web origin. The SPA does not require any cookies to download static content, and does not use cookies when the user performs web navigations:
+When the SPA makes API requests it sends a short-lived access token encrypted into an *HttpOnly SameSite=strict Secure* cookie. Since Cognito uses RS256 JWTs, the cookie size is around 1.5KB, which is comfortably below browser 4KB cookie size limits. You can use browser tools to view secure cookies, which are for the Backend for Frontend subdomain and not the web origin. The SPA does not require any cookies to download static content, and does not use cookies when the user performs web navigations:
 
 ![cookie properties](../images/230/cookie-properties.jpg?v=20240817)
 
 ### Step 5: View Updated SPA Configuration
 
-In earlier samples, the SPA performed its own JavaScript code flow. This work is now done by remote token handler components, and the SPA configuration is therefore simplified. During development the SPA points to the following internet backend for frontend base URL:
+In earlier samples, the SPA performed its own JavaScript code flow. This work is now done by remote token handler components, and the SPA configuration is therefore simplified. During development the SPA points to the following internet Backend for Frontend base URL:
 
 ```json
 {
@@ -61,7 +57,7 @@ You can run some scripts to test a release deployment. The *build.sh* script pro
 ./deployment/docker/teardown.sh
 ```
 
-After running the *build.sh* and *deploy.sh* scripts, browse to *https://www.authsamples-dev.com/spa/* and test a release deployment of the SPA. Release builds use web resource optimizations, like minification, compression and browser caching, but otherwise integrate with the browser using the same technical mechanisms as development builds.
+After running the *build.sh* and *deploy.sh* scripts, browse to *https://www.authsamples-dev.com/spa/* and test a release deployment of the SPA. Release builds use web resource optimizations, like minification, compression and browser caching. You can use the browser network tools to see how SPA reloads use bundles from the browser's memory cache. Other than performance optimizations, production web asset delivery uses the same technical mechanisms as development web asset delivery.
 
 ![release build](../images/230/release-build.jpg)
 
@@ -71,7 +67,7 @@ Web developers only need to work on a single component, the SPA, and that is the
 
 ### Step A: Run the SPA with a Docker Token Handler
 
-First, add the backend for frontend subdomain to your computer's */etc/hosts* file:
+First, add the Backend for Frontend subdomain to your computer's */etc/hosts* file:
 
 ```markdown
 127.0.0.1  localhost www.authsamples-dev.com bfflocal.authsamples-dev.com
