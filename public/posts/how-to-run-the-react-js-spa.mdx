@@ -1,18 +1,8 @@
-# How to Run the React SPA
+# Run the Final SPA
 
 Previously I provided a <a href='final-spa-overview.mdx'>Final SPA Overview</a> with the main high-level architecture behaviours. Next I show how to run the final SPA on a development computer in a couple of different configurations.
 
-### Step 1: Download the GitHub Code
-
-Clone the GitHub repository and browse the README. Make sure your local computer has the prerequisites tools and perform any required administrator setup.
-
-```bash
-git clone https://github.com/gary-archer/oauth.websample.final
-```
-
-![repo](../images/230/repo.jpg?v=20260527)
-
-### Step 2: Build and Run the SPA
+### Step 1: Build and Run the SPA
 
 Open a terminal and run the start command from the root folder, to build and run the SPA's code for development. The script builds JavaScript bundles and serves them using a development web server on port 443, which does not require administrator privileges:
 
@@ -20,7 +10,7 @@ Open a terminal and run the start command from the root folder, to build and run
 ./start.sh
 ```
 
-### Step 3: Sign In to the SPA
+### Step 2: Sign In to the SPA
 
 You will then be prompted to sign in, and can do so with the following test credential:
 
@@ -31,13 +21,13 @@ After login, the SPA sends an HttpOnly encrypted cookie containing an AWS Cognit
 
 ![spa data](../images/230/spa-data.jpg?v=20240713)
 
-### Step 4: View Secure Cookies
+### Step 3: View Secure Cookies
 
 When the SPA makes API requests it sends a short-lived access token encrypted into an *HttpOnly SameSite=strict Secure* cookie. Since Cognito uses RS256 JWTs, the cookie size is around 1.5KB, which is comfortably below browser 4KB cookie size limits. You can use browser tools to view secure cookies, which are for the Backend for Frontend subdomain and not the web origin. The SPA does not require any cookies to download static content, and does not use cookies when the user performs web navigations:
 
 ![cookie properties](../images/230/cookie-properties.jpg?v=20240817)
 
-### Step 5: View Updated SPA Configuration
+### Step 4: View Updated SPA Configuration
 
 In earlier samples, the SPA performed its own JavaScript code flow. This work is now done by remote token handler components, and the SPA configuration is therefore simplified. During development the SPA points to the following internet Backend for Frontend base URL:
 
@@ -47,7 +37,7 @@ In earlier samples, the SPA performed its own JavaScript code flow. This work is
 }
 ```
 
-### Step 6: Run a Release Build
+### Step 5: Run a Release Build
 
 You can run some scripts to test a release deployment. The *build.sh* script produces JavaScript release bundles ready for deployment to a CDN. The *deploy.sh* script runs a Docker container that uses Express to serve minimized static content. The *teardown.sh* script stops the Docker container.
 

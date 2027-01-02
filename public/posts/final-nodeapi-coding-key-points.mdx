@@ -1,6 +1,6 @@
 # Node.js API - Code Details
 
-In the last post I summarised an advanced code sample that implements this blog's <a href='api-architecture-node.mdx'>API Architecture in Node.js</a>. In this post I explain some code-level details.
+In the previous post I showed how to <a href='api-architecture-node.mdx'>Run and Test the Final Node.js API</a>, to meet this blog's main API architecture goals. In this post I explain some code-level details.
 
 ### Code Structure
 
@@ -38,7 +38,7 @@ try {
 }
 ```
 
-The business logic for API requests begins in controller methods that are autowired with dependencies, in a similar way to .NET and Java technology stacks: 
+The business logic for API requests begins in controller methods that are autowired with dependencies, in a similar way7to .NET and Java technology stacks: 
 
 ```typescript
 export class CompanyController {
@@ -373,5 +373,5 @@ I implemented some non-functional requirements in Node.js without any blocking i
 
 ### Next
 
-- Next I implement the same <a href='net-core-code-sample-overview.mdx'>API Architecture in .NET</a>.
+- Next I show how to <a href='net-core-code-sample-overview.mdx'>Run and Test the .NET API</a>, to achieve the same results with a different technology.
 - For a list of all blog posts see the <a href='index.mdx'>Index Page</a>.

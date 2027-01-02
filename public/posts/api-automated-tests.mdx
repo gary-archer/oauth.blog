@@ -52,7 +52,7 @@ The final API integration tests consist of a number of code and script resources
 
 The following screenshot shows the test output. API developers could publish categorized security test results to stakeholders to help ensure that all important security conditions are covered by tests and frequently verified.
 
-![test results](../images/380/test-results.jpg?v=20241228)
+![test results](../images/380/test-results.jpg?v=20261223)
 
 ### Mock Authorization Server
 
@@ -171,7 +171,7 @@ I also like to ensure that there are no concurrency problems in APIs, when multi
 
 Therefore this blog's final APIs include a basic API load test. The load test fires 100 requests to the API by default, though this number can be adjusted as required. The test requests rehearse various types of failure condition, and certain error responses are expected:
 
-![load test](../images/380/load-test.jpg)
+![load test](../images/380/load-test.jpg?v=20261223)
 
 The load test uses async await code to fire batches of 5 concurrent HTTP requests at a time to the API. This stays within operating system limits for in-flight requests to the same host, while ensuring that the API continually processes multiple requests:
 
