@@ -219,6 +219,14 @@ A boolean flag is also stored in session storage after logout. Other tabs use th
 
 ![multi tab logout](../images/170/multi-tab-logout.jpg?v=20240813)
 
+### Step 13: Free Resources
+
+Later, when you are finished testing, run the following command to free Docker resources:
+
+```bash
+./teardown.sh
+```
+
 ### Where Are We?
 
 I have added missing features to the SPA and API behaviour, to improve SPA session management and to enable the API to authorize requests correctly. The SPA still has some security and usability issues, which I resolve later, in the <a href='final-spa-overview.mdx'>Final SPA</a>.

@@ -207,6 +207,14 @@ Finally, run the start script, which requires only normal user privileges. The s
 
 With the correct configuration, login completes successfully and you can run the same SPA and API that I previously ran against AWS Cognito. There are some minor OAuth differences, but both apps use essentially the same code.
 
+### Step 11: Free Resources
+
+Later, when you are finished testing, run the following command to free Docker resources:
+
+```bash
+./teardown.sh
+```
+
 ### Where Are We?
 
 I explained an Entra ID setup to run a standards-based SPA and API. In the next post I provide further details on how to run the SPA and API, and troubleshoot the OAuth end-to-end flow.

@@ -51,7 +51,7 @@ git clone https://github.com/gary-archer/oauth.apisample.nodejs
 
 ![repo](../images/300/repo.jpg)
 
-### Step 2: Run the API
+### Step 2: Build and Run the API
 
 Next, run the API:
 
@@ -82,7 +82,7 @@ Then run tests with the following command:
 The test startup first hosts a JWKS URI on HTTP port 8001. The API gateway exposes the JWKS at the following HTTPS URL:
 
 ```markdown
-https://login.authsamples-dev.com:444/.well-known/jwks.json
+https://login.authsamples-dev.com:444/.well-known/jwks
 ```
 
 I then run a suite of <a href='api-automated-tests.mdx'>API Automated Tests</a>, that make OAuth-secured API requests with user level access tokens, to cover the API's full security logic:
@@ -114,6 +114,14 @@ To do so, follow the instructions to run the client against a local API, to over
 
 - User: *guestuser@example.com*
 - Password: *GuestPassword1*
+
+### Step 6: Free Resources
+
+Later, when you are finished testing, run the following command to free Docker resources:
+
+```bash
+./teardown.sh
+```
 
 ### Main Feature 1: Extensible Authorization
 

@@ -4,7 +4,7 @@ Previously I showed how to enable an <a href='log-aggregation-setup.mdx'>OAuth L
 
 If you run an API and client, you can use the client to initiate multiple requests to the API, and then use the Kibana system to query the API request logs that you generated. The main focus of this post is control over log data, so I only use the *Dev Tools* console. I consider log queries for three roles of log user: *DevOps*, *Testers* and *Developers*.
 
-![logging system](../images/400/logging-system.jpg?v=20250315)
+![logging system](../images/400/logging-system.jpg?v=20261223)
 
 ### 1. DevOps Technical Support Queries
 
@@ -14,7 +14,7 @@ DevOps teams need effective filtering to understand systems under load, where th
 
 This blog's final frontend code samples enable you to simulate a user experiencing a problem due to a backend error, by long pressing the *Reload Data* button for a couple of seconds. This results in a frontend error display of the following form:
 
-![error display](../images/400/error-display.jpg?v=20261116)
+![error display](../images/400/error-display.jpg?v=20261223)
 
 You can quickly look up exception details for the exact incident with the following format of query. This matches the *Fairly Unique Identifier* that the frontend displays. You can design this identifier to be easy for users to read, write or say.
 
@@ -35,55 +35,54 @@ This is a *Lucene* query whose response is zero or more documents. A DevOps user
 
 ```json
 {
-    "_index": "apilogs-2022.09.26",
-    "_id": "17580a1c-1631-f80f-e32e-9e237d47cbab",
-    "_score": 1,
-    "_source": {
-      "hostName": "finalapi-544cf4b557-ntvrg",
-      "resourceId": "2",
-      "apiName": "FinalApi",
-      "method": "GET",
-      "errorCode": "exception_simulation",
-      "millisecondsTaken": 4,
-      "operationName": "getCompanyTransactions",
-      "sessionId": "720078f3-bd50-e9f1-26d4-2b7c9e606402",
-      "userId": "a6b404b1-98af-41a2-8e7f-e4061dc0bf86",
-      "errorData": {
-        "serviceError": {
-          "details": "",
-          "stack": [
-            "Error: An unexpected exception occurred in the API",
-            "at ErrorFactory.createServerError (/home/gary/dev/oauth.apisample.nodejs/src/middleware/errors/errorFactory.ts:16:16)",
-            "at CustomHeaderMiddleware.execute (/home/gary/dev/oauth.apisample.nodejs/src/middleware/errors/customHeaderMiddleware.ts:27:36)",
-            "at Layer.handleRequest (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/lib/layer.js:152:17)",
-            "at trimPrefix (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:342:13)",
-            "at /home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:297:9",
-            "at param (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:600:14)",
-            "at param (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:610:14)",
-            "at processParams (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:664:3)",
-            "at next (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:291:5)",
-            "at OAuthMiddleware.execute (/home/gary/dev/oauth.apisample.nodejs/src/middleware/oauth/oauthMiddleware.ts:48:9)"
-          ]
-        },
-        "clientError": {
-            "area": "FinalApi",
-            "code": "exception_simulation",
-            "utcTime": "2023-03-26T10:57:28.482Z",
-            "id": 78675,
-            "message": "An unexpected exception occurred in the API"
-        },
-        "statusCode": 500
-      }
+  "_index": ".ds-api-request-2027.01.02-000001",
+  "_id": "f01b4bf336b1e539bd5c572eac12dc1647e54703e886f01e39a4a9902e91fbb6",
+  "_score": 1,
+  "_source": {
+    "hostName": "UBUNTU",
+    "apiName": "FinalApi",
+    "clientId": "TestClient",
+    "method": "GET",
+    "errorCode": "exception_simulation",
+    "millisecondsTaken": 2,
+    "operationName": "getCompanyList",
+    "sessionId": "8f4e6611-a8b4-42e2-b082-7d9139ff29fa",
+    "type": "request",
+    "userId": "a6b404b1-98af-41a2-8e7f-e4061dc0bf86",
+    "errorData": {
+      "serviceError": {
+        "stack": [
+          "Error: An unexpected exception occurred in the API",
+          "at ErrorFactory.createServerError (/home/gary/dev/oauth.apisample.nodejs/src/middleware/errors/errorFactory.ts:16:16)",
+          "at CustomHeaderMiddleware.execute (/home/gary/dev/oauth.apisample.nodejs/src/middleware/errors/customHeaderMiddleware.ts:27:36)",
+          "at Layer.handleRequest (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/lib/layer.js:169:33)",
+          "at trimPrefix (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:356:13)",
+          "at /home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:311:9",
+          "at param (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:637:14)",
+          "at param (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:647:14)",
+          "at processParams (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:700:3)",
+          "at next (/home/gary/dev/oauth.apisample.nodejs/node_modules/router/index.js:305:5)",
+          "at OAuthMiddleware.execute (/home/gary/dev/oauth.apisample.nodejs/src/middleware/oauth/oauthMiddleware.ts:48:9)"
+        ],
+        "details": ""
+      },
+      "clientError": {
+        "area": "FinalApi",
+        "code": "exception_simulation",
+        "utcTime": "2027-01-02T11:06:14.672Z",
+        "id": 78675,
+        "message": "An unexpected exception occurred in the API"
+      },
+      "statusCode": 500
     },
-    "path": "/companies/2/transactions",
-    "@timestamp": "2023-03-26T10:57:28.482Z",
-    "name": "total",
-    "utcTime": "2023-03-26T10:57:28.482Z",
-    "correlationId": "fa20ca8e-8506-c4f0-9217-1cac1a83a2c8",
+    "path": "/companies",
+    "@timestamp": "2027-01-02T11:06:14.672Z",
+    "utcTime": "2027-01-02T11:06:14.672Z",
+    "correlationId": "489441ca-0616-4492-a1fc-4628cf96c85e",
     "errorId": 78675,
-    "id": "17580a1c-1631-f80f-e32e-9e237d47cbab",
-    "clientId": "FinalSPA",
+    "id": "ec34f9e8-a261-4c8f-8da4-87bea1c80ffe",
     "statusCode": 500
+  }
 }
 ```
 

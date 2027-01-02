@@ -37,14 +37,14 @@ The test configuration that points to a mock JWKS URI can be considered one of t
         "audience":             "https://api.authsamples.com",
         "algorithm":            "ES384",
         "scope":                "investments",
-        "jwksEndpoint":         "https://login.authsamples-dev.com:444/.well-known/jwks.json",
+        "jwksEndpoint":         "https://login.authsamples-dev.com:444/.well-known/jwks",
         "userInfoEndpoint":     "https://login.authsamples-dev.com:444/oauth2/userInfo",
         "jwksCooldownDuration": 0
     }
 }
 ```
 
-Where possible, such as for API tests, the API receives access tokens that use the ES384 token signing algorithm, since it a modern secure option that the vast majority of JWT libraries support. When my APIs integrate with AWS Cognito, which only supports the older *RS256* algorithm at the time of writing, I configure the API to expect that algorithm instead.
+Where possible, such as for API tests, the API receives access tokens that use the *ES384* token signing algorithm, since it a modern secure option that the vast majority of JWT libraries support. When my APIs integrate with AWS Cognito, which only supports the older *RS256* algorithm at the time of writing, I configure the API to expect that algorithm instead.
 
 ### Integration Tests
 
@@ -76,7 +76,7 @@ This blog's final APIs use the JOSE libraries from the below table for the JWT h
 | .NET | [jose-jwt](https://github.com/dvsekhvalnov/jose-jwt) |
 | Java | [jose4j](https://bitbucket.org/b_c/jose4j/wiki/Home) |
 
-First the authorization server must create a keypair, containing the private key it will use to sign tokens for the duration of the test session, and the public key that the API will use, to validate JWT access token signatures. I use a simple HTTP server to serve the public key in a JSON Web Keyset, which the API's JWT security library calls.
+First the authorization server must create a keypair, containing the private key it will use to sign tokens for the duration of the test session, and the public key that the API will use, to validate JWT access token signatures. I use a simple HTTP server to serve the public key in a JSON Web Keyset on port 8001:
 
 ```typescript
 export class MockAuthorizationServer {
@@ -112,9 +112,9 @@ export class MockAuthorizationServer {
         };
         this.keysJson = JSON.stringify(keys);
 
-        this.application.get('/.well-known/jwks.json', this.getJwks);
-        this.httpServer = https.createServer(serverOptions, this.application);
-        this.httpServer.listen(8000);
+        this.application.get('/.well-known/jwks', this.getJwks);
+        this.httpServer = http.createServer(this.application);
+        this.httpServer.listen(8001);
     }
 
     public stop(): void {
@@ -122,6 +122,8 @@ export class MockAuthorizationServer {
     }
 }
 ```
+
+I then use this blog's <a href='oauth-domain-setup.mdx'>OAuth Domain Setup</a> to expose the JWKS URI at a real-world HTTPS URL of *https://login.authsamples-dev.com:444/.well-known/jwks*. During integration tests, the API's security library calls this URL to get token signing public keys.
 
 ### Using Mock Access Tokens in Tests
 

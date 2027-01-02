@@ -51,8 +51,6 @@ git clone https://github.com/gary-archer/oauth.apisample.serverless
 
 ![repo](../images/620/repo.jpg)
 
-### Step 2: View the Code
-
 The code structure matches that used in all of this blog's earlier cloud native APIs, developed in <a href='api-architecture-node.mdx'>Node.js</a>, <a href='net-core-code-sample-overview.mdx'>.NET</a> and <a href='java-spring-boot-api-overview.mdx'>Java</a>:
 
 <div className='smallimage'>
@@ -92,7 +90,7 @@ functions:
 
 By default, the Serverless Framework requires you to use the *sls invoke* command to run lambdas on a development computer. Input and output payloads must use a lambda specific format. For a more productive setup, I use [Serverless Offline](https://github.com/dherault/serverless-offline) as a development HTTP server.
 
-### Step 3: Run the API
+### Step 2: Build and Run the API
 
 Next, run the API:
 
@@ -106,7 +104,7 @@ Serverless Offline then listens on HTTPS port 8000 and you should be able to nav
 https://api.authsamples-dev.com:444/investments/companies
 ```
 
-### Step 4: Run Integration Tests
+### Step 3: Run Integration Tests
 
 To run tests, you must run the API with a configuration that points to a mock authorization server. To do so, stop the API and re-run it with the following command:
 
@@ -123,14 +121,14 @@ Then run tests with the following command:
 The test startup first hosts a JWKS URI on HTTP port 8001. The API gateway exposes the JWKS at the following HTTPS URL:
 
 ```markdown
-https://login.authsamples-dev.com:444/.well-known/jwks.json
+https://login.authsamples-dev.com:444/.well-known/jwks
 ```
 
 I then run a suite of <a href='api-automated-tests.mdx'>API Automated Tests</a>, that make OAuth-secured API requests with user level access tokens, to cover the API's full security logic:
 
 ![test results](../images/620/test-results.jpg?v=20261223)
 
-### Step 5: Run a Basic Load Test
+### Step 4: Run a Basic Load Test
 
 While the API runs with a test configuration you can also run a basic load test that sends parallel API requests. This helps to ensure that the API code has no concurrency bugs:
 
@@ -142,7 +140,7 @@ The test fires batches of 5 concurrent requests at a time and also intentionally
 
 ![load test](../images/620/load-test.jpg?v=20261223)
 
-### Step 6: Run a Frontend Client
+### Step 5: Run a Frontend Client
 
 You can run any of this blog's final frontend clients against the API:
 
@@ -155,6 +153,14 @@ To do so, follow the instructions to run the client against a local API, to over
 
 - User: *guestuser@example.com*
 - Password: *GuestPassword1*
+
+### Step 6: Free Resources
+
+Later, when you are finished testing, run the following command to free Docker resources:
+
+```bash
+./teardown.sh
+```
 
 ### Main Feature 1: Extensible Authorization
 

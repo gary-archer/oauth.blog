@@ -262,26 +262,6 @@ Run the following command to start the Docker deployment. It may take a few minu
 ./start.sh
 ```
 
-Wait for the containers to download and the init job to complete:
-
-```markdown
-Deploying the Elastic Stack ...
-[+] Running 4/4
-⠿ elasticsearch-init-1
-⠿ Container elasticstack-apigateway-1     Started
-⠿ Container elasticstack-filebeat-1       Started
-⠿ Container elasticstack-elasticsearch-1  Started
-⠿ Container elasticstack-kibana-1         Started
-⠿ Container elasticsearch-init-1          Started
-Waiting for the Elastic Stack to become available ...
-```
-
-Later, when you are finished with testing, free up all Docker resources with the following command:
-
-```bash
-./teardown.sh
-```
-
 ### Step 9. Use Log Query Tools
 
 Next, sign in to Kibana with one of the test usernames, or the administrator user *elastic*, along with a password credential of *Password1*. Kibana provides various tools for working with logs, though I consider the following URL to be the most important:
@@ -415,6 +395,22 @@ Alternatively, view Filebeat's own logs to see details of any log shipping error
 ```bash
 export FILEBEAT_CONTAINER_ID=$(docker ps | grep filebeat | awk '{print $1}')
 docker logs -f $FILEBEAT_CONTAINER_ID
+```
+
+### Step 13: Free Resources
+
+Later, when you are finished with testing, free Docker resources with the following command:
+
+```bash
+./teardown.sh
+```
+
+### Step 13: Free Resources
+
+Later, when you are finished testing, run the following command to free Docker resources:
+
+```bash
+./teardown.sh
 ```
 
 ### Where Are We?
