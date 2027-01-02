@@ -194,7 +194,7 @@ protected void doFilterInternal(
 I use a number of small classes to implement the desired behaviour. The main work is to validate the JWT from the HTTP request, then return a *ClaimsPrincipal* object that I want the API's business logic to use.
 
 <div className='smallimage'>
-    <img src='../images/360/oauth-classes.jpg' alt='oauth classes' />
+    <img src='../images/360/oauth-classes.jpg?v=20261223' alt='oauth classes' />
 </div>
 
 ### JWT Access Token Validation
@@ -356,9 +356,20 @@ When the API fails to download the JWKS it returns the following type of respons
 }
 ```
 
-The client can then take various types of action based on the HTTP status and error code it receives. For server errors, user facing apps can display received error details to assist technical support staff:
+The client can then take various types of action based on the HTTP status and error code it receives. For server errors, this blog's frontend clients display the *id* from the API response, to enable technical support staff to quickly look up the error cause with a log query of the following form:
 
-![500 error display](../images/360/500-error-display.jpg?v=20241201)
+```markdown
+GET apilogs/_search
+{ 
+  "query":
+  {
+    "match":
+    {
+      "errorId": 43132
+    }
+  }
+}
+```
 
 ### API Structured Logs
 

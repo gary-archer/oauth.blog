@@ -35,7 +35,7 @@ stages:
 
 provider:
   name: aws
-  runtime: nodejs24.x
+  runtime: nodejs26.x
   region: eu-west-2
   stage: deployed
 ```
@@ -227,11 +227,7 @@ The GitHub repository's *deploy.sh* script runs the build and deployment process
 
 ### API Deployment
 
-The *deploy.sh* script runs the *sls deploy* command, which uses packaged resources to upload the packaged API files, and runs CloudFormation to create AWS resources:
-
-![deployment](../images/630/deployment.jpg?v=20250126)
-
-Once the deployment completes, the AWS API gateway provides an internet HTTPS endpoints base URL that references an API subdomain of *api.authsamples.com* and an external HTTPS certificate, created in the earlier <a href='cloud-domain-setup.mdx'>Cloud Domain Setup</a>. 
+The *deploy.sh* script runs the *sls deploy* command, which uses packaged resources to upload the packaged API files, and runs CloudFormation to create AWS resources. Once the deployment completes, the AWS API gateway provides an internet HTTPS endpoints base URL that references an API subdomain of *api.authsamples.com* and an external HTTPS certificate, created in the earlier <a href='cloud-domain-setup.mdx'>Cloud Domain Setup</a>. 
 
 ![api subdomain](../images/630/api-subdomain.jpg?v=20250126)
 

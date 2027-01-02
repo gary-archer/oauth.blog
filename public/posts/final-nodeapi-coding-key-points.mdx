@@ -14,8 +14,6 @@ The code for the API consists of business logic and supporting infrastructure co
 
 The API uses [InversifyJS](https://github.com/inversify/InversifyJS) to implement dependency injection. A container manages most object creation and lifetimes, including those of the claims principal and log entry for the current request. Use of constructor injection makes it easier to understand and swap out object relationships.
 
-![inversifyjs](../images/310/inversifyjs.jpg)
-
 ### Application Startup Logic
 
 The API's entry point is its *app.ts* file, which creates the container and then runs an *HttpServerConfiguration* object to set up the Express web server and the application's dependencies:

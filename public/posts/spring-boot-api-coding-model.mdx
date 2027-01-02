@@ -172,11 +172,9 @@ public CompanyTransactions getCompanyTransactions(int companyId) {
 
 ### Custom Request Scope
 
-When you use completable futures, the code switches threads when code resumes after an async operation. When the new thread tries to resolve objects, it fails because the *RequestContextHolder* class uses thread local storage for request scoped objects, resulting in the following cryptic error: 
+When you use completable futures, the code switches threads when code resumes after an async operation. When the new thread tries to resolve request scoped objects, it fails, because the *RequestContextHolder* class uses thread local storage. I therefore created a [Spring Boot Custom Scope](https://www.baeldung.com/spring-custom-scope) that stores request scoped objects in the *HttpServletRequest* object. 
 
-![cryptic error](../images/370/cryptic-error.jpg)
-
-To solve this problem I created a [Spring Boot Custom Scope](https://www.baeldung.com/spring-custom-scope) that stores request scoped objects in the *HttpServletRequest* object. Now that the API uses virtual threads, the custom scope is no longer strictly needed, but I left it in place, so that the API manages  request scoped objects in the same way as Node.js and .NET APIs.
+Now that the API uses virtual threads, the custom scope is no longer strictly needed, but I continue to use it so that the Java API manages request scoped objects in the same way as this blog's Node.js and .NET APIs.
 
 ### Logging Implementation
 
