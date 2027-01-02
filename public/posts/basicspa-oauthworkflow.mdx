@@ -415,11 +415,9 @@ Once access token validation is complete, the API can trust claims from the JWT 
 
 ### Step 16. SPA and API use Resilient Expiry Handling
 
-The SPA continues to use the access token until it expires 15 minutes after login, or the user closes their browser. You can simulate access token expiry by clicking *Expire Token* followed by *Reload Data*:
+The SPA continues to use the access token until it expires 15 minutes after login, or the user closes their browser. You can simulate access token expiry by clicking *Expire Token* followed by *Reload Data*. Of course, I cannot really change time to expire a token, so this test operation simply adds characters to the token to cause the API's token signature validation to fail and return a 401 status code to the client. 
 
-![Access token expiry test](../images/40/access-token-expiry-test.jpg?v=20261223)
-
-Of course, I cannot really change time to expire a token, so this test operation simply adds characters to the token to cause the API's token signature validation to fail and return a 401 status code to the client. This blog's APIs returns an error code and description in both the *www-authenticate* response header and also in the JSON response body:
+This blog's APIs returns an error code and description in both the *www-authenticate* response header and also in the JSON response body:
 
 ```markdown
 www-authenticate: Bearer error="invalid_token", error_description="Missing, invalid or expired access token"

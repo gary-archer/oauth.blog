@@ -55,8 +55,8 @@ a:hover {
 }
 
 img {
-    min-width: 70%;
-    max-width: 70%;
+    min-width: 100%;
+    max-width: 100%;
     display: block;
 }
 

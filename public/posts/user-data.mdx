@@ -72,11 +72,29 @@ When using OAuth, you decide whether you want to use self-sign-up during an auth
 
 Frontend apps often need to get identity data for the current user, such as the name for display. This is done by sending the access token to the authorization server's user info endpoint. In this blog's code samples the following fields are returned:
 
-![oauth userinfo](../images/120/oauth-userinfo.jpg?v=20240822)
+```json
+{
+    "custom:manager_id": "10345",
+    "sub": "06e3c525-33d1-47ec-97be-03d8affc3726",
+    "email_verified": "true",
+    "given_name": "Guest",
+    "family_name": "User",
+    "custom:role": "user",
+    "email": "guestuser@example.com",
+    "username": "06e3c525-33d1-47ec-97be-03d8affc3726"
+}
+```
 
 It is also common for clients to need to get user attributes from business data, so that they can show and hide certain UI elements. This blog's final APIs provide a separate endpoint that returns business user attributes, for display in the frontend:
 
-![api userinfo](../images/120/api-userinfo.jpg?v=20240822)
+```json
+{
+  "regions: [
+    "USA"
+  ],
+  "title": "Regional Manager"
+}
+```
 
 That is, frontends may need to get user attributes from both the authorization server and their APIs. Although this may seem to add complexity, the separation prevents deeper problems like needing to frequently remodel authorization server user account data.
 

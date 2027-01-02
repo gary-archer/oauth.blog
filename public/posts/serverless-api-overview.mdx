@@ -128,7 +128,7 @@ https://login.authsamples-dev.com:444/.well-known/jwks.json
 
 I then run a suite of <a href='api-automated-tests.mdx'>API Automated Tests</a>, that make OAuth-secured API requests with user level access tokens, to cover the API's full security logic:
 
-![test results](../images/620/tests.jpg)
+![test results](../images/620/test-results.jpg?v=20261223)
 
 ### Step 5: Run a Basic Load Test
 
@@ -140,7 +140,7 @@ While the API runs with a test configuration you can also run a basic load test 
 
 The test fires batches of 5 concurrent requests at a time and also intentionally rehearses certain types of error. The expected result is 3 errors from a total of 100 requests:
 
-![load test](../images/620/loadtest.jpg)
+![load test](../images/620/load-test.jpg?v=20261223)
 
 ### Step 6: Run a Frontend Client
 
